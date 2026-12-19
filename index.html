@@ -72,20 +72,24 @@
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
-    html, body {
+    html {
       margin: 0;
       padding: 0;
+      background: var(--bg);
+      overscroll-behavior-y: contain;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      padding-bottom: env(safe-area-inset-bottom);
       background: var(--bg);
       color: var(--text);
       font-family: var(--font);
       min-height: 100dvh;
       line-height: 1.45;
-      overflow-x: hidden;
-      overscroll-behavior-y: contain;
-    }
-
-    body {
-      padding-bottom: env(safe-area-inset-bottom);
+      overflow-x: clip;
+      -webkit-overflow-scrolling: touch;
     }
 
     button, input, select, textarea {
@@ -1588,7 +1592,7 @@
       /* ===========================================================
          CONSTANTS & SCHEMA
       =========================================================== */
-      const APP_VERSION = "1.5.0";
+      const APP_VERSION = "1.5.1";
       const STORAGE_KEY = "sayac_okuyucu_state_v1";
       const DB_NAME = "sayac_okuyucu_photos_v1";
       const DB_STORE = "photos";
@@ -2215,6 +2219,9 @@
         closeDrawer();
         updateNavBadges();
         renderCurrentScreen();
+        if (!$("#scannerOverlay")?.classList.contains("open") && !$("#modalBackdrop")?.classList.contains("open")) {
+          document.body.style.overflow = "";
+        }
         window.scrollTo({ top: 0, behavior: "instant" });
       }
 

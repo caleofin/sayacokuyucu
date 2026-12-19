@@ -1,5 +1,5 @@
-/* Sayaç Okuyucu — Service Worker (GitHub Pages & Cloudflare Pages uyumlu) */
-const CACHE_NAME = "sayac-okuyucu-v1.4.0";
+/* Sayaç Okuyucu — Service Worker v1.5.1 (GitHub Pages & Cloudflare Pages uyumlu) */
+const CACHE_NAME = "sayac-okuyucu-v1.5.1";
 
 function scopeUrl(relPath) {
   return new URL(relPath, self.registration.scope).href;
@@ -8,18 +8,13 @@ function scopeUrl(relPath) {
 async function fetchCleanResponse(url, fallbackContentType) {
   const res = await fetch(url, { cache: "reload" });
   if (!res || !res.ok) return null;
-  // Redirected response'ları temizleyerek Chrome navigate güvenlik hatasını engelle
   if (res.redirected) {
     const buf = await res.arrayBuffer();
     const headers = new Headers(res.headers);
     if (fallbackContentType && !headers.has("Content-Type")) {
       headers.set("Content-Type", fallbackContentType);
     }
-    return new Response(buf, {
-      status: 200,
-      statusText: "OK",
-      headers
-    });
+    return new Response(buf, { status: 200, statusText: "OK", headers });
   }
   return res;
 }
@@ -29,7 +24,6 @@ async function precacheAll() {
   const rootHref = scopeUrl("./");
   const indexHref = scopeUrl("index.html");
 
-  // Ana HTML'i hem klasör kökü (./) hem index.html anahtarıyla önbelleğe yaz
   let htmlRes = await fetchCleanResponse(indexHref, "text/html; charset=utf-8").catch(() => null);
   if (!htmlRes) {
     htmlRes = await fetchCleanResponse(rootHref, "text/html; charset=utf-8").catch(() => null);
@@ -59,28 +53,20 @@ async function precacheAll() {
 }
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    precacheAll().then(() => self.skipWaiting())
-  );
+  event.waitUntil(precacheAll().then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(
-      keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
-    );
+    await Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)));
     await self.clients.claim();
   })());
 });
 
 self.addEventListener("message", (event) => {
-  if (event.data && event.data.type === "SKIP_WAITING") {
-    self.skipWaiting();
-  }
-  if (event.data && event.data.type === "RECACHE_ALL") {
-    event.waitUntil(precacheAll());
-  }
+  if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
+  if (event.data && event.data.type === "RECACHE_ALL") event.waitUntil(precacheAll());
 });
 
 async function fetchWithTimeout(request, timeoutMs = 2500) {
@@ -99,12 +85,9 @@ async function fetchWithTimeout(request, timeoutMs = 2500) {
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
-
   const url = new URL(req.url);
-  // Harici API (Gemini, Proxy vb.) isteklerine karışma
   if (url.origin !== self.location.origin) return;
 
-  // Sayfa yenileme / açılış (bodrumda internet yoksa veya 1 çubuk donuyorsa anında önbellekten aç)
   if (req.mode === "navigate") {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
@@ -129,9 +112,7 @@ self.addEventListener("fetch", (event) => {
           }
           return netRes;
         }
-      } catch (_) {
-        // Çevrimdışı veya bağlantı zaman aşımı -> önbellekten sun
-      }
+      } catch (_) {}
 
       const cached =
         (await cache.match(req, { ignoreSearch: true })) ||
@@ -148,7 +129,6 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Statik dosyalar (ikonlar, manifest, favicon) -> Önbellek öncelikli + arka planda güncelle
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
     const cached = await cache.match(req, { ignoreSearch: true });

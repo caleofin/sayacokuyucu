@@ -1,0 +1,3985 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f766e" id="metaThemeColor" />
+  <meta name="description" content="Elektrik sayaç ve trafo endekslerini çevrimdışı okuyup A4 Excel çıktısına dönüştüren saha uygulaması." />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Sayaç Okuyucu" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>Sayaç Okuyucu</title>
+  <style>
+    :root {
+      --bg: #f3f6f6;
+      --surface: #ffffff;
+      --surface-2: #edf2f2;
+      --surface-3: #e2e9e9;
+      --text: #0f172a;
+      --text-muted: #52606d;
+      --border: #d5dfdf;
+      --primary: #0f766e;
+      --primary-hover: #0d625b;
+      --primary-soft: #e0f2f0;
+      --primary-text: #ffffff;
+      --success: #15803d;
+      --success-soft: #dcfce7;
+      --warn: #b45309;
+      --warn-soft: #fef3c7;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+      --info: #1d4ed8;
+      --info-soft: #dbeafe;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.09);
+      --shadow-lg: 0 18px 42px rgba(15, 23, 42, 0.16);
+      --radius: 16px;
+      --radius-sm: 12px;
+      --header-h: 58px;
+      --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #0c1315;
+      --surface: #141e21;
+      --surface-2: #1c292d;
+      --surface-3: #25363b;
+      --text: #edf4f4;
+      --text-muted: #98aeb3;
+      --border: #2a3d42;
+      --primary: #14b8a6;
+      --primary-hover: #0d9488;
+      --primary-soft: rgba(20, 184, 166, 0.16);
+      --primary-text: #042f2e;
+      --success: #4ade80;
+      --success-soft: rgba(74, 222, 128, 0.15);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.15);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.16);
+      --info: #60a5fa;
+      --info-soft: rgba(96, 165, 250, 0.16);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.38);
+      --shadow-lg: 0 18px 42px rgba(0, 0, 0, 0.52);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+      min-height: 100dvh;
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+
+    button, input, select, textarea { font-family: inherit; color: inherit; }
+    button { cursor: pointer; border: none; background: none; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Top Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: var(--header-h);
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      padding-top: env(safe-area-inset-top);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .topbar-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text);
+      transition: background 0.15s ease;
+      flex-shrink: 0;
+    }
+    .icon-btn:hover, .icon-btn:active { background: var(--surface-2); }
+
+    .brand { display: flex; align-items: center; gap: 9px; cursor: pointer; min-width: 0; }
+
+    .brand-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #0f766e, #14b8a6);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 3px 10px rgba(15, 118, 110, 0.3);
+    }
+
+    .brand-text { display: flex; flex-direction: column; line-height: 1.1; min-width: 0; }
+    .brand-name {
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .brand-sub {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+
+    .topbar-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+    .net-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--surface-2);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+    .net-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); }
+    .net-pill.online .net-dot { background: var(--success); }
+    .net-pill.offline .net-dot { background: var(--warn); }
+
+    /* Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(5, 12, 14, 0.52);
+      backdrop-filter: blur(2px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+    .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: min(82vw, 310px);
+      z-index: 70;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      transform: translateX(-100%);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-lg);
+    }
+    .drawer.open { transform: translateX(0); }
+
+    .drawer-head {
+      padding: 18px 16px 14px;
+      padding-top: calc(18px + env(safe-area-inset-top));
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .drawer-nav {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .nav-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 14px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 650;
+      color: var(--text);
+      text-align: left;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+    .nav-item-left { display: flex; align-items: center; gap: 12px; }
+    .nav-item:hover { background: var(--surface-2); }
+    .nav-item.active { background: var(--primary-soft); color: var(--primary); }
+
+    .drawer-foot {
+      padding: 14px 16px;
+      padding-bottom: calc(14px + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-muted);
+      background: var(--surface-2);
+    }
+
+    /* Main container */
+    .app-main { max-width: 760px; margin: 0 auto; padding: 16px 14px 92px; }
+    .screen { display: none; animation: fadeIn 0.2s ease; }
+    .screen.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Common components */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+    .card + .card { margin-top: 12px; }
+
+    .hero-card {
+      background: linear-gradient(145deg, var(--primary), #0d5e58);
+      color: #fff;
+      border: none;
+      padding: 22px 18px;
+      box-shadow: var(--shadow-md);
+      position: relative;
+      overflow: hidden;
+    }
+    html[data-theme="dark"] .hero-card {
+      background: linear-gradient(145deg, #0f766e, #0a4945);
+      color: #fff;
+    }
+    .hero-card::after {
+      content: "";
+      position: absolute;
+      width: 180px;
+      height: 180px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      right: -50px;
+      top: -60px;
+      pointer-events: none;
+    }
+    .hero-eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      opacity: 0.88;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .hero-title { font-size: 24px; font-weight: 800; margin: 6px 0 4px; letter-spacing: -0.02em; }
+    .hero-desc { font-size: 14px; opacity: 0.92; margin: 0 0 18px; }
+
+    .page-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .page-title { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -0.02em; }
+    .page-sub { margin: 2px 0 0; font-size: 13px; color: var(--text-muted); }
+
+    .section-label {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin: 18px 2px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+    .kpi-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 13px 11px;
+      text-align: center;
+      box-shadow: var(--shadow-sm);
+    }
+    .kpi-val { font-size: 24px; font-weight: 800; font-family: var(--mono); line-height: 1.1; color: var(--primary); }
+    .kpi-lbl { font-size: 11.5px; font-weight: 600; color: var(--text-muted); margin-top: 5px; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border-radius: var(--radius-sm);
+      padding: 12px 16px;
+      font-size: 15px;
+      font-weight: 700;
+      transition: transform 0.08s ease, background 0.15s ease, opacity 0.15s ease;
+      text-decoration: none;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-block { width: 100%; }
+    .btn-lg { padding: 15px 18px; font-size: 16px; border-radius: 14px; }
+    .btn-sm { padding: 8px 12px; font-size: 13px; border-radius: 10px; }
+    .btn-xs { padding: 6px 9px; font-size: 12px; border-radius: 8px; }
+
+    .btn-primary { background: var(--primary); color: var(--primary-text); }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-white { background: #fff; color: #0f5f59; }
+    .btn-white:hover { background: #f0fdfa; }
+    .btn-white-ghost {
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.34);
+    }
+    .btn-soft { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-soft:hover { background: var(--surface-3); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-warn { background: var(--warn-soft); color: var(--warn); border: 1px solid rgba(180, 83, 9, 0.25); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger-soft { background: var(--danger-soft); color: var(--danger); border: 1px solid rgba(185, 28, 28, 0.22); }
+
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn-row > .btn { flex: 1; min-width: 125px; }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge-primary { background: var(--primary-soft); color: var(--primary); }
+    .badge-success { background: var(--success-soft); color: var(--success); }
+    .badge-warn { background: var(--warn-soft); color: var(--warn); }
+    .badge-danger { background: var(--danger-soft); color: var(--danger); }
+    .badge-info { background: var(--info-soft); color: var(--info); }
+    .badge-neutral { background: var(--surface-2); color: var(--text-muted); border: 1px solid var(--border); }
+
+    /* Alerts */
+    .alert {
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13.5px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      margin-bottom: 12px;
+    }
+    .alert-warn { background: var(--warn-soft); color: var(--warn); border: 1px solid rgba(180, 83, 9, 0.25); }
+    .alert-danger { background: var(--danger-soft); color: var(--danger); border: 1px solid rgba(185, 28, 28, 0.25); }
+    .alert-success { background: var(--success-soft); color: var(--success); border: 1px solid rgba(21, 128, 61, 0.25); }
+    .alert-info { background: var(--info-soft); color: var(--info); border: 1px solid rgba(29, 78, 216, 0.22); }
+
+    /* Meter List Cards */
+    .meter-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 10px;
+      box-shadow: var(--shadow-sm);
+    }
+    .meter-card.has-warn { border-left: 4px solid var(--warn); }
+    .meter-card.all-ok { border-left: 4px solid var(--success); }
+
+    .meter-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .meter-slot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 26px;
+      height: 26px;
+      padding: 0 7px;
+      border-radius: 8px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 800;
+      font-size: 12px;
+      font-family: var(--mono);
+      margin-right: 6px;
+    }
+    .meter-name { font-weight: 800; font-size: 16px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+    .meter-meta { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+    .val-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    @media (max-width: 440px) { .val-grid { grid-template-columns: repeat(2, 1fr); } }
+
+    .val-chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 6px 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+    }
+    .val-chip.total-chip { background: var(--primary-soft); border-color: rgba(15, 118, 110, 0.25); }
+    .val-chip.missing { background: var(--warn-soft); border-color: rgba(180, 83, 9, 0.35); }
+    .val-chip-k { font-size: 11px; font-weight: 800; color: var(--text-muted); }
+    .val-chip-v { font-size: 12.5px; font-weight: 700; font-family: var(--mono); }
+
+    .meter-foot {
+      margin-top: 10px;
+      padding-top: 9px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Forms */
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12.5px; font-weight: 700; color: var(--text-muted); margin-bottom: 5px; }
+    .input, .select {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      font-size: 15px;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .input:focus, .select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); background: var(--surface); }
+    .input-big {
+      font-size: 26px;
+      font-family: var(--mono);
+      font-weight: 800;
+      text-align: center;
+      letter-spacing: 0.03em;
+      padding: 14px;
+    }
+    .hint { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+
+    /* Toggle Switch */
+    .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; }
+    .switch-row + .switch-row { border-top: 1px solid var(--border); }
+    .switch { position: relative; width: 48px; height: 28px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: var(--surface-3);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      transition: 0.2s;
+      cursor: pointer;
+    }
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      left: 3px;
+      top: 3px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+      transition: 0.2s;
+    }
+    .switch input:checked + .slider { background: var(--primary); border-color: var(--primary); }
+    .switch input:checked + .slider::before { transform: translateX(20px); }
+
+    /* History */
+    .history-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 13px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .history-date { font-weight: 800; font-size: 15px; font-family: var(--mono); }
+    .month-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .month-title { font-weight: 800; font-size: 15px; text-align: center; }
+
+    .days-chart {
+      display: grid;
+      grid-template-columns: repeat(31, 1fr);
+      gap: 2px;
+      align-items: end;
+      height: 92px;
+      padding: 10px 4px 4px;
+      background: var(--surface-2);
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      overflow-x: auto;
+    }
+    .day-bar-wrap { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; cursor: pointer; min-width: 7px; }
+    .day-bar { width: 100%; border-radius: 3px 3px 0 0; background: var(--primary); min-height: 3px; transition: height 0.2s ease; }
+    .day-bar.empty { background: var(--border); opacity: 0.45; height: 3px !important; }
+    .day-bar.today { background: var(--warn); }
+
+    .days-grid-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 10px; }
+    .cal-cell {
+      aspect-ratio: 1 / 0.92;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px;
+    }
+    .cal-cell.has-data { background: var(--primary-soft); border-color: rgba(15, 118, 110, 0.35); color: var(--primary); cursor: pointer; }
+    .cal-cell.is-today { outline: 2px solid var(--warn); outline-offset: -1px; }
+    .cal-cnt { font-size: 9.5px; font-family: var(--mono); font-weight: 800; line-height: 1; margin-top: 2px; opacity: 0.9; }
+
+    /* Guided Camera Scanner */
+    .scanner-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: #070b0d;
+      color: #fff;
+      display: none;
+      flex-direction: column;
+      height: 100dvh;
+    }
+    .scanner-overlay.open { display: flex; }
+
+    .scan-top {
+      padding: 10px 12px 8px;
+      padding-top: calc(10px + env(safe-area-inset-top));
+      background: rgba(7, 11, 13, 0.92);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      z-index: 5;
+    }
+    .scan-top-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .scan-step-title { font-size: 16px; font-weight: 800; }
+    .scan-step-sub { font-size: 12px; color: rgba(255, 255, 255, 0.72); }
+
+    .step-pills { display: flex; gap: 5px; margin-top: 9px; overflow-x: auto; padding-bottom: 2px; }
+    .step-pill {
+      padding: 5px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 800;
+      background: rgba(255, 255, 255, 0.12);
+      color: rgba(255, 255, 255, 0.72);
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .step-pill.done { background: rgba(34, 197, 94, 0.25); color: #86efac; }
+    .step-pill.queued { background: rgba(251, 191, 36, 0.25); color: #fde68a; }
+    .step-pill.active { background: #14b8a6; color: #042f2e; border-color: #fff; }
+
+    .scan-stage {
+      position: relative;
+      flex: 1;
+      overflow: hidden;
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #scanVideo { width: 100%; height: 100%; object-fit: cover; }
+
+    .scan-mask-wrap {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .scan-guide-hint {
+      position: relative;
+      z-index: 3;
+      background: rgba(0, 0, 0, 0.72);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 7px 14px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+      text-align: center;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    .scan-cutout {
+      position: relative;
+      width: min(88vw, 440px);
+      aspect-ratio: 3.1 / 1;
+      border-radius: 14px;
+      border: 2.5px solid #2dd4bf;
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.64);
+      background: transparent;
+    }
+    .scan-cutout-label {
+      position: absolute;
+      bottom: -26px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #99f6e4;
+      text-shadow: 0 1px 3px #000;
+    }
+
+    .cam-fallback-box {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      background: #0c1315;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      gap: 12px;
+    }
+    .cam-fallback-box.show { display: flex; }
+
+    .scan-bottom {
+      padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
+      background: rgba(7, 11, 13, 0.96);
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      z-index: 5;
+    }
+    .cam-controls { display: flex; align-items: center; justify-content: space-around; gap: 12px; }
+
+    .shutter-btn {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: #fff;
+      border: 5px solid #14b8a6;
+      box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.08s ease;
+    }
+    .shutter-btn:active { transform: scale(0.92); }
+    .shutter-inner {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: #0f766e;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cam-side-btn { width: 58px; display: flex; flex-direction: column; align-items: center; gap: 4px; color: #fff; font-size: 11px; font-weight: 600; opacity: 0.92; }
+    .cam-side-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .scan-panel {
+      position: absolute;
+      inset: 0;
+      z-index: 8;
+      background: var(--bg);
+      color: var(--text);
+      overflow-y: auto;
+      padding: 16px;
+      padding-bottom: calc(24px + env(safe-area-inset-bottom));
+      display: none;
+    }
+    .scan-panel.open { display: block; }
+
+    .crop-preview-box {
+      background: #000;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid var(--border);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 112px;
+      max-height: 185px;
+    }
+    .crop-preview-box img { max-width: 100%; max-height: 180px; object-fit: contain; display: block; }
+
+    .spinner {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 3px solid var(--border);
+      border-top-color: var(--primary);
+      animation: spin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Modal Sheet */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(5, 12, 14, 0.58);
+      backdrop-filter: blur(2px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    @media (min-width: 640px) { .modal-backdrop { align-items: center; padding: 18px; } }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 680px;
+      max-height: 92dvh;
+      background: var(--surface);
+      border-radius: 20px 20px 0 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+      border: 1px solid var(--border);
+    }
+    @media (min-width: 640px) { .modal-sheet { border-radius: 20px; } }
+
+    .modal-head {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .modal-title { font-size: 16.5px; font-weight: 800; margin: 0; }
+    .modal-body { padding: 16px; overflow-y: auto; flex: 1; }
+    .modal-foot {
+      padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--border);
+      background: var(--surface-2);
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+
+    /* Custom Confirm Dialog (replaces window.confirm — works in iframes & PWA) */
+    .confirm-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 130;
+      background: rgba(5, 12, 14, 0.62);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .confirm-backdrop.open { display: flex; }
+    .confirm-box {
+      width: 100%;
+      max-width: 390px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px 18px 16px;
+      box-shadow: var(--shadow-lg);
+      animation: fadeIn 0.16s ease;
+    }
+    .confirm-title { font-size: 17px; font-weight: 800; margin: 0 0 8px; }
+    .confirm-msg { font-size: 14px; color: var(--text-muted); margin: 0 0 18px; white-space: pre-line; line-height: 1.48; }
+    .confirm-actions { display: flex; gap: 10px; }
+    .confirm-actions .btn { flex: 1; }
+
+    /* A4 Excel Preview Replica */
+    .a4-preview-wrap { background: #9aa5b1; padding: 12px; border-radius: 12px; overflow-x: auto; }
+    .a4-sheet {
+      background: #fff;
+      color: #000;
+      width: 100%;
+      max-width: 620px;
+      min-width: 320px;
+      margin: 0 auto 14px;
+      padding: 18px 18px 20px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+      border-radius: 3px;
+      font-family: Calibri, Arial, sans-serif;
+    }
+    .a4-sheet:last-child { margin-bottom: 0; }
+    .a4-page-meta { display: flex; justify-content: space-between; font-size: 11px; color: #444; margin-bottom: 10px; font-weight: 700; }
+    .a4-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+    .a4-col { display: flex; flex-direction: column; gap: 10px; }
+
+    .excel-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12px; color: #000; }
+    .excel-table td, .excel-table th {
+      border: 1px solid #000;
+      padding: 4px 6px;
+      text-align: center;
+      font-weight: 700;
+      height: 24px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .excel-head-name { background: #82b366; color: #000; width: 48%; font-size: 11.5px; white-space: normal !important; line-height: 1.1; }
+    .excel-head-date { background: #82b366; color: #000; width: 52%; font-size: 11.5px; }
+    .excel-lbl { background: #fff200; color: #000; font-weight: 700; }
+    .excel-val { background: #fff200; color: #000; font-family: Calibri, var(--mono); font-weight: 700; text-align: center; }
+    .excel-total-lbl { background: #f5f5f5; color: #222; font-size: 10.5px; font-weight: 700; }
+    .excel-total-val { background: #fff; color: #000; font-size: 12px; font-weight: 800; font-family: Calibri, var(--mono); }
+    .excel-total-val.mismatch { background: #fde68a; color: #92400e; }
+
+    /* Toast */
+    .toast-wrap {
+      position: fixed;
+      bottom: calc(20px + env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 150;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+      pointer-events: none;
+      width: min(92vw, 420px);
+    }
+    .toast {
+      background: #111827;
+      color: #fff;
+      padding: 11px 16px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+      text-align: center;
+      animation: fadeIn 0.2s ease;
+      pointer-events: auto;
+    }
+    html[data-theme="dark"] .toast { background: #e2f1f1; color: #0f172a; }
+    .toast.success { background: #15803d; color: #fff; }
+    .toast.warn { background: #b45309; color: #fff; }
+    .toast.danger { background: #b91c1c; color: #fff; }
+
+    /* Print Area */
+    #printArea { display: none; }
+    @page { size: A4 portrait; margin: 10mm; }
+    @media print {
+      body * { visibility: hidden !important; }
+      #printArea, #printArea * { visibility: visible !important; }
+      #printArea { display: block !important; position: absolute; left: 0; top: 0; width: 100%; background: #fff; }
+      .a4-sheet { box-shadow: none !important; max-width: 100% !important; width: 100% !important; padding: 0 !important; margin: 0 !important; page-break-after: always; break-after: page; }
+      .a4-sheet:last-child { page-break-after: auto; break-after: auto; }
+      .excel-head-name, .excel-head-date, .excel-lbl, .excel-val, .excel-total-lbl, .excel-total-val {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .excel-table td, .excel-table th { height: 29px !important; font-size: 12.5pt !important; padding: 4px 8px !important; }
+      .a4-two-col { gap: 10mm !important; }
+      .a4-col { gap: 6mm !important; }
+    }
+
+    /* Empty state & misc */
+    .empty-state { text-align: center; padding: 28px 16px; color: var(--text-muted); }
+    .empty-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      background: var(--surface-2);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+      color: var(--primary);
+    }
+
+    .photo-inspect { background: #000; border-radius: 12px; padding: 8px; text-align: center; margin-bottom: 10px; }
+    .photo-inspect img { max-width: 100%; max-height: 170px; object-fit: contain; border-radius: 6px; }
+
+    .roadmap-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 11px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin-bottom: 7px;
+      font-size: 13.5px;
+      font-weight: 650;
+    }
+
+    .edit-row { display: grid; grid-template-columns: 70px 1fr auto; gap: 8px; align-items: center; margin-bottom: 8px; }
+    .edit-row-lbl {
+      font-weight: 800;
+      font-size: 13px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 9px 6px;
+      border-radius: 9px;
+      text-align: center;
+    }
+
+    .divider { height: 1px; background: var(--border); margin: 14px 0; }
+    .mono { font-family: var(--mono); }
+    .muted { color: var(--text-muted); }
+    .text-sm { font-size: 13px; }
+    .text-xs { font-size: 11.5px; }
+    .mt-2 { margin-top: 8px; }
+    .mt-3 { margin-top: 12px; }
+    .mb-2 { margin-bottom: 8px; }
+    .mb-3 { margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+
+  <!-- Top Banner -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="icon-btn" id="menuBtn" type="button" aria-label="Menüyü aç">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+          <line x1="4" y1="6.5" x2="20" y2="6.5"></line>
+          <line x1="4" y1="12" x2="20" y2="12"></line>
+          <line x1="4" y1="17.5" x2="20" y2="17.5"></line>
+        </svg>
+      </button>
+      <div class="brand" id="brandHomeBtn" role="button" tabindex="0">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 64 64" fill="none">
+            <rect x="13" y="10" width="38" height="44" rx="7" stroke="#ffffff" stroke-width="4" />
+            <rect x="19.5" y="18" width="25" height="11" rx="2.5" fill="rgba(255,255,255,0.22)" stroke="#ffffff" stroke-width="2.6" />
+            <line x1="24" y1="23.5" x2="32.5" y2="23.5" stroke="#fde047" stroke-width="3" stroke-linecap="round" />
+            <line x1="36.5" y1="23.5" x2="40" y2="23.5" stroke="#ffffff" stroke-width="3" stroke-linecap="round" />
+            <path d="M35 33.5L26.8 43.2h5.8L29.2 50l9-10.2h-5.8L35 33.5z" fill="#fde047" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">Sayaç Okuyucu</span>
+          <span class="brand-sub">Elektrik • PWA</span>
+        </div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="net-pill online" id="netPill">
+        <span class="net-dot"></span>
+        <span id="netPillText">Çevrimiçi</span>
+      </span>
+      <button class="icon-btn" id="quickThemeBtn" type="button" aria-label="Tema değiştir" title="Açık / Koyu Tema">
+        <svg id="themeIconSun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+        <svg id="themeIconMoon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Slide Drawer -->
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="drawer" id="drawer" aria-label="Gezinme Menüsü">
+    <div class="drawer-head">
+      <div class="brand">
+        <div class="brand-logo" style="width:32px;height:32px;">
+          <svg width="20" height="20" viewBox="0 0 64 64" fill="none">
+            <rect x="13" y="10" width="38" height="44" rx="7" stroke="#ffffff" stroke-width="4" />
+            <rect x="19.5" y="18" width="25" height="11" rx="2.5" fill="rgba(255,255,255,0.22)" stroke="#ffffff" stroke-width="2.6" />
+            <line x1="24" y1="23.5" x2="32.5" y2="23.5" stroke="#fde047" stroke-width="3" stroke-linecap="round" />
+            <path d="M35 33.5L26.8 43.2h5.8L29.2 50l9-10.2h-5.8L35 33.5z" fill="#fde047" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">Sayaç Okuyucu</span>
+          <span class="brand-sub">v1.1 • Tek Kullanıcı</span>
+        </div>
+      </div>
+      <button class="icon-btn" id="drawerCloseBtn" type="button" aria-label="Menüyü kapat">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+          <path d="M18 6L6 18M6 6l12 12"></path>
+        </svg>
+      </button>
+    </div>
+    <nav class="drawer-nav">
+      <button class="nav-item active" type="button" data-screen="home">
+        <span class="nav-item-left">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5L12 3l9 7.5"></path><path d="M5 9.5V20h14V9.5"></path>
+          </svg>
+          Ana Ekran
+        </span>
+      </button>
+      <button class="nav-item" type="button" data-screen="reading">
+        <span class="nav-item-left">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+            <circle cx="12" cy="13" r="4"></circle>
+          </svg>
+          Okuma Ekranı
+        </span>
+        <span class="badge badge-primary" id="navActiveBadge" style="display:none">Açık</span>
+      </button>
+      <button class="nav-item" type="button" data-screen="history">
+        <span class="nav-item-left">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+          Geçmiş Okumalar
+        </span>
+        <span class="badge badge-neutral" id="navHistBadge">0</span>
+      </button>
+      <button class="nav-item" type="button" data-screen="settings">
+        <span class="nav-item-left">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          Ayarlar &amp; Hakkında
+        </span>
+      </button>
+    </nav>
+    <div class="drawer-foot">
+      <div><strong>Çevrimdışı Depolama Aktif</strong></div>
+      <div class="mt-2" style="line-height:1.35">Veriler sadece bu cihazda saklanır. Gün sonlandırılana dek silinmez; biten günler 30 gün, fotoğraflar 24 saat tutulur.</div>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="app-main">
+    <section class="screen active" id="screen-home"></section>
+    <section class="screen" id="screen-reading"></section>
+    <section class="screen" id="screen-history"></section>
+    <section class="screen" id="screen-settings"></section>
+  </main>
+
+  <!-- Fullscreen Guided Camera Scanner -->
+  <div class="scanner-overlay" id="scannerOverlay">
+    <div class="scan-top">
+      <div class="scan-top-row">
+        <div>
+          <div class="scan-step-title" id="scanStepTitle">1/7 — T1</div>
+          <div class="scan-step-sub" id="scanStepSub">Aktif Enerji • Gündüz (OBIS 1.8.1 • kWh)</div>
+        </div>
+        <button class="icon-btn" id="scanCloseBtn" type="button" style="color:#fff" aria-label="Kapat">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <path d="M18 6L6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="step-pills" id="scanStepPills"></div>
+    </div>
+
+    <div class="scan-stage" id="scanStage">
+      <video id="scanVideo" autoplay playsinline muted></video>
+      <div class="scan-mask-wrap" id="scanMaskWrap">
+        <div class="scan-guide-hint" id="scanGuideHint">Sayaç ekranındaki T1 (1.8.1) satırını kutuya sığdırın</div>
+        <div class="scan-cutout" id="scanCutout">
+          <div class="scan-cutout-label" id="scanCutoutLabel">Sadece bu dikdörtgen alan okunur</div>
+        </div>
+      </div>
+
+      <div class="cam-fallback-box" id="camFallbackBox">
+        <div style="width:58px;height:58px;border-radius:16px;background:rgba(20,184,166,0.18);display:flex;align-items:center;justify-content:center;color:#2dd4bf;">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+            <circle cx="12" cy="13" r="4"></circle>
+          </svg>
+        </div>
+        <div style="font-size:17px;font-weight:800;">Canlı Kamera Açılamadı</div>
+        <div style="font-size:13px;color:rgba(255,255,255,0.75);max-width:340px;" id="camFallbackReason">
+          Dosyadan açıldığında veya izin verilmediğinde canlı kamera çalışmayabilir. Telefon kamerasıyla fotoğraf çekebilir, galeriden seçebilir veya değeri elle girebilirsiniz.
+        </div>
+        <button class="btn btn-primary" id="fallbackCamBtn" type="button">Kameradan Fotoğraf Çek</button>
+        <button class="btn btn-soft" type="button" style="color:#fff;background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.22);" id="fallbackManualBtn">Bu Adımı Elle Gir</button>
+      </div>
+
+      <div class="scan-panel" id="scanConfirmPanel">
+        <div id="scanConfirmContent"></div>
+      </div>
+
+      <div class="scan-panel" id="scanFinishPanel">
+        <div id="scanFinishContent"></div>
+      </div>
+    </div>
+
+    <div class="scan-bottom" id="scanBottomBar">
+      <div class="cam-controls">
+        <button class="cam-side-btn" id="torchBtn" type="button" style="opacity:0.45">
+          <span class="cam-side-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path>
+            </svg>
+          </span>
+          <span id="torchLbl">Flaş</span>
+        </button>
+
+        <button class="shutter-btn" id="shutterBtn" type="button" aria-label="Fotoğraf çek">
+          <span class="shutter-inner">ÇEK</span>
+        </button>
+
+        <button class="cam-side-btn" id="filePickBtn" type="button">
+          <span class="cam-side-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+              <circle cx="8.5" cy="8.5" r="1.5"></circle>
+              <path d="M21 15l-5-5L5 21"></path>
+            </svg>
+          </span>
+          <span>Galeri</span>
+        </button>
+      </div>
+      <div style="text-align:center;margin-top:10px;">
+        <button class="btn btn-xs" id="stepManualSkipBtn" type="button" style="color:#99f6e4;background:rgba(20,184,166,0.14);border:1px solid rgba(45,212,191,0.35);">
+          Fotoğrafsız Elle Gir / Geç
+        </button>
+      </div>
+    </div>
+
+    <!-- Separate inputs so Gallery actually opens photo library instead of camera -->
+    <input type="file" id="scanCameraInput" accept="image/*" capture="environment" style="display:none" />
+    <input type="file" id="scanGalleryInput" accept="image/*" style="display:none" />
+  </div>
+
+  <!-- Generic Modal Sheet -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3 class="modal-title" id="modalTitle">Başlık</h3>
+        <button class="icon-btn" id="modalCloseBtn" type="button" aria-label="Kapat">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+            <path d="M18 6L6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-foot" id="modalFoot"></div>
+    </div>
+  </div>
+
+  <!-- Custom Confirm Dialog (replaces browser confirm dialog everywhere) -->
+  <div class="confirm-backdrop" id="confirmBackdrop" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="confirm-box">
+      <h3 class="confirm-title" id="confirmTitle">Onay</h3>
+      <p class="confirm-msg" id="confirmMessage"></p>
+      <div class="confirm-actions">
+        <button class="btn btn-soft" id="confirmCancelBtn" type="button">Vazgeç</button>
+        <button class="btn btn-danger" id="confirmOkBtn" type="button">Evet</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden File Input for JSON Restore -->
+  <input type="file" id="restoreJsonInput" accept="application/json,.json" style="display:none" />
+
+  <!-- Toast Container -->
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <!-- Dedicated Print Area for A4 PDF -->
+  <div id="printArea"></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* ===========================================================
+         CONSTANTS & SCHEMA
+      =========================================================== */
+      const STORAGE_KEY = "sayac_okuyucu_state_v1";
+      const DB_NAME = "sayac_okuyucu_photos_v1";
+      const DB_STORE = "photos";
+      const RETENTION_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+      const PHOTO_TTL_AFTER_END_MS = 24 * 60 * 60 * 1000;
+      const MATCH_TOLERANCE = 0.5;
+
+      const STEPS = [
+        { key: "T1", label: "T1", desc: "Aktif Enerji • Gündüz", obis: "1.8.1", unit: "kWh" },
+        { key: "T2", label: "T2", desc: "Aktif Enerji • Puant", obis: "1.8.2", unit: "kWh" },
+        { key: "T3", label: "T3", desc: "Aktif Enerji • Gece", obis: "1.8.3", unit: "kWh" },
+        { key: "T",  label: "T",  desc: "Aktif Enerji • Toplam", obis: "1.8.0", unit: "kWh" },
+        { key: "RI", label: "RI", desc: "Reaktif İndüktif", obis: "5.8.0", unit: "kVArh" },
+        { key: "RC", label: "RC", desc: "Reaktif Kapasitif", obis: "8.8.0", unit: "kVArh" },
+        { key: "p",  label: "p",  desc: "Maksimum Demand / Güç", obis: "1.6.0", unit: "kW", isDemand: true }
+      ];
+
+      const MONTH_NAMES = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+      const DAY_NAMES = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
+
+      const DEFAULT_STATE = {
+        settings: {
+          theme: "light",
+          apiKey: "",
+          proxyUrl: "",
+          model: "gemini-3.5-flash-lite",
+          customModel: "",
+          autoApprove: false,
+          soundHaptic: true
+        },
+        activeDayId: null,
+        draftMeter: null,
+        days: []
+      };
+
+      let state = loadState();
+      let currentScreen = "home";
+      let viewingDayId = null;
+      let historyMonthCursor = new Date();
+      let idbPromise = null;
+      let deferredInstallPrompt = null;
+      let confirmResolver = null;
+
+      // Scanner runtime
+      let scanStream = null;
+      let scanTrack = null;
+      let torchOn = false;
+      let scanStepIndex = 0;
+
+      /* ===========================================================
+         UTILITIES
+      =========================================================== */
+      const $ = (sel) => document.querySelector(sel);
+      const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+      function cloneObj(obj) {
+        if (typeof structuredClone === "function") return structuredClone(obj);
+        return JSON.parse(JSON.stringify(obj));
+      }
+
+      function esc(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function xmlEsc(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&apos;");
+      }
+
+      function uid(prefix = "id") {
+        return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+      }
+
+      function todayISO() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      }
+
+      function formatDateTR(isoDate) {
+        if (!isoDate) return "";
+        const [y, m, d] = isoDate.split("-");
+        if (!y || !m || !d) return isoDate;
+        return `${parseInt(d, 10)}.${m}.${y}`;
+      }
+
+      function formatDateLongTR(dateObj) {
+        return `${DAY_NAMES[dateObj.getDay()]}, ${dateObj.getDate()} ${MONTH_NAMES[dateObj.getMonth()]} ${dateObj.getFullYear()}`;
+      }
+
+      function formatTimeTR(ts) {
+        if (!ts) return "";
+        const d = new Date(ts);
+        return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+      }
+
+      function round3(n) {
+        return Math.round((n + Number.EPSILON) * 1000) / 1000;
+      }
+
+      function parseNum(raw) {
+        if (raw === null || raw === undefined) return NaN;
+        let s = String(raw).trim().replace(/\s+/g, "");
+        // Strip stray unit text like kWh / kVArh / kW from AI outputs
+        s = s.replace(/[^0-9.,-]/g, "");
+        if (!s || s === "-" || s === "." || s === ",") return NaN;
+        if (s.includes(",") && s.includes(".")) {
+          s = s.lastIndexOf(",") > s.lastIndexOf(".")
+            ? s.replace(/\./g, "").replace(",", ".")
+            : s.replace(/,/g, "");
+        } else if (s.includes(",")) {
+          s = s.replace(",", ".");
+        }
+        const n = Number(s);
+        return Number.isFinite(n) && n >= 0 ? n : NaN;
+      }
+
+      function normalizeInputString(raw, isDemand = false) {
+        if (raw === null || raw === undefined) return "";
+        const n = parseNum(raw);
+        if (!Number.isFinite(n)) return "";
+        const rounded = round3(n);
+        if (isDemand) {
+          const [intP, decP] = rounded.toFixed(3).split(".");
+          return `${intP.padStart(3, "0")}.${decP}`;
+        }
+        // Keep clean minimal representation rounded to 3 decimals (e.g. 0, 19319.646, 4495.35)
+        return String(rounded);
+      }
+
+      function formatTrDisplay(valStr, isDemand = false) {
+        if (valStr === null || valStr === undefined || valStr === "") return "—";
+        const n = parseNum(valStr);
+        if (!Number.isFinite(n)) return String(valStr);
+        if (isDemand) {
+          const [intP, decP] = round3(n).toFixed(3).split(".");
+          return `${intP.padStart(3, "0")},${decP}`;
+        }
+        return String(round3(n)).replace(".", ",");
+      }
+
+      function computeSumCheck(values) {
+        const t1 = parseNum(values.T1);
+        const t2 = parseNum(values.T2);
+        const t3 = parseNum(values.T3);
+        const t = parseNum(values.T);
+        const hasAllTri = Number.isFinite(t1) && Number.isFinite(t2) && Number.isFinite(t3);
+        const sumTri = hasAllTri ? round3(t1 + t2 + t3) : null;
+        const hasT = Number.isFinite(t);
+        const diff = hasAllTri && hasT ? round3(t - sumTri) : null;
+        const isMismatch = diff !== null && Math.abs(diff) > MATCH_TOLERANCE;
+        const hasMissing = STEPS.some((st) => values[st.key] === "" || values[st.key] === null || values[st.key] === undefined);
+        return { sumTri, tVal: hasT ? round3(t) : null, diff, isMismatch, hasMissing, hasAllTri };
+      }
+
+      function formatSumTr(num) {
+        if (num === null || !Number.isFinite(num)) return "—";
+        return round3(num).toString().replace(".", ",");
+      }
+
+      function getNextSlotNo(day) {
+        if (!day || !day.meters || day.meters.length === 0) return 1;
+        let maxSlot = 0;
+        day.meters.forEach((m, idx) => {
+          const s = Number.isInteger(m.slotNo) ? m.slotNo : idx + 1;
+          if (s > maxSlot) maxSlot = s;
+        });
+        return maxSlot + 1;
+      }
+
+      function activeModelName() {
+        if (state.settings.model === "custom" && state.settings.customModel.trim()) {
+          return state.settings.customModel.trim();
+        }
+        return state.settings.model === "custom" ? "gemini-3.5-flash-lite" : (state.settings.model || "gemini-3.5-flash-lite");
+      }
+
+      function hasAiConfigured() {
+        return Boolean((state.settings.proxyUrl || "").trim() || (state.settings.apiKey || "").trim());
+      }
+
+      function beepFeedback(kind = "ok") {
+        if (!state.settings.soundHaptic) return;
+        try {
+          if (navigator.vibrate) {
+            if (kind === "ok") navigator.vibrate(45);
+            else if (kind === "warn") navigator.vibrate([80, 50, 80]);
+          }
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            const ctx = new AudioCtx();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.type = "sine";
+            osc.frequency.value = kind === "ok" ? 880 : 280;
+            gain.gain.setValueAtTime(0.06, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + (kind === "ok" ? 0.14 : 0.28));
+            osc.start();
+            osc.stop(ctx.currentTime + (kind === "ok" ? 0.15 : 0.29));
+            setTimeout(() => ctx.close().catch(() => {}), 350);
+          }
+        } catch (_) {}
+      }
+
+      function toast(msg, type = "") {
+        const wrap = $("#toastWrap");
+        const el = document.createElement("div");
+        el.className = `toast ${type}`;
+        el.textContent = msg;
+        wrap.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = "0";
+          el.style.transition = "opacity 0.25s ease";
+          setTimeout(() => el.remove(), 260);
+        }, 3000);
+      }
+
+      /* Custom HTML confirmation modal (replaces native browser confirm dialog) */
+      function askConfirm(title, message, options = {}) {
+        return new Promise((resolve) => {
+          confirmResolver = resolve;
+          $("#confirmTitle").textContent = title || "Onay";
+          $("#confirmMessage").textContent = message || "";
+          const okBtn = $("#confirmOkBtn");
+          okBtn.textContent = options.okText || "Evet";
+          okBtn.className = `btn ${options.tone === "success" ? "btn-success" : (options.tone === "primary" ? "btn-primary" : "btn-danger")}`;
+          $("#confirmCancelBtn").textContent = options.cancelText || "Vazgeç";
+          $("#confirmBackdrop").classList.add("open");
+        });
+      }
+
+      function resolveConfirm(result) {
+        $("#confirmBackdrop").classList.remove("open");
+        if (confirmResolver) {
+          const fn = confirmResolver;
+          confirmResolver = null;
+          fn(Boolean(result));
+        }
+      }
+
+      /* Offline quick glare / darkness / blur detector on captured cutout */
+      function analyzeCanvasQuality(canvas) {
+        try {
+          const w = 160;
+          const h = Math.max(24, Math.round((canvas.height / Math.max(1, canvas.width)) * w));
+          const tmp = document.createElement("canvas");
+          tmp.width = w;
+          tmp.height = h;
+          const tctx = tmp.getContext("2d", { willReadFrequently: true });
+          tctx.drawImage(canvas, 0, 0, w, h);
+          const data = tctx.getImageData(0, 0, w, h).data;
+          const total = w * h;
+          let lumSum = 0;
+          let blown = 0;
+          let edgeSum = 0;
+          let prevLum = 0;
+
+          for (let i = 0; i < total; i++) {
+            const o = i * 4;
+            const r = data[o], g = data[o + 1], b = data[o + 2];
+            const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+            lumSum += lum;
+            if (r > 246 && g > 246 && b > 246) blown++;
+            if (i % w !== 0) edgeSum += Math.abs(lum - prevLum);
+            prevLum = lum;
+          }
+
+          const avgLum = lumSum / total;
+          const blownRatio = blown / total;
+          const avgEdge = edgeSum / Math.max(1, total - h);
+
+          if (blownRatio > 0.28) return { warning: "Yüksek ışık parlaması algılandı. Açıyı hafifçe değiştirip tekrar çekebilirsiniz." };
+          if (avgLum < 38) return { warning: "Kare çok karanlık görünüyor. Flaş açmayı deneyebilirsiniz." };
+          if (avgEdge < 4.5) return { warning: "Görüntü bulanık veya odaksız olabilir. Rakamları kontrol edin." };
+          return { warning: "" };
+        } catch (_) {
+          return { warning: "" };
+        }
+      }
+
+      /* ===========================================================
+         PERSISTENCE (localStorage + IndexedDB for photos)
+      =========================================================== */
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return cloneObj(DEFAULT_STATE);
+          const parsed = JSON.parse(raw);
+          return {
+            settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) },
+            activeDayId: parsed.activeDayId || null,
+            draftMeter: parsed.draftMeter || null,
+            days: Array.isArray(parsed.days) ? parsed.days : []
+          };
+        } catch (_) {
+          return cloneObj(DEFAULT_STATE);
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (_) {
+          toast("Cihaz hafızası dolu olabilir! Ayarlar'dan JSON yedek alın.", "danger");
+        }
+      }
+
+      function getIDB() {
+        if (idbPromise) return idbPromise;
+        idbPromise = new Promise((resolve) => {
+          if (!("indexedDB" in window)) return resolve(null);
+          try {
+            const req = indexedDB.open(DB_NAME, 1);
+            req.onupgradeneeded = (e) => {
+              const db = e.target.result;
+              if (!db.objectStoreNames.contains(DB_STORE)) {
+                const st = db.createObjectStore(DB_STORE, { keyPath: "id" });
+                st.createIndex("dayId", "dayId", { unique: false });
+                st.createIndex("meterId", "meterId", { unique: false });
+              }
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => resolve(null);
+          } catch (_) {
+            resolve(null);
+          }
+        });
+        return idbPromise;
+      }
+
+      async function savePhoto(id, dayId, meterId, stepKey, dataUrl) {
+        const db = await getIDB();
+        if (!db || !dataUrl) return false;
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction(DB_STORE, "readwrite");
+            tx.objectStore(DB_STORE).put({ id, dayId, meterId, stepKey, dataUrl, savedAt: Date.now() });
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => resolve(false);
+          } catch (_) { resolve(false); }
+        });
+      }
+
+      async function getPhoto(id) {
+        const db = await getIDB();
+        if (!db || !id) return null;
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction(DB_STORE, "readonly");
+            const req = tx.objectStore(DB_STORE).get(id);
+            req.onsuccess = () => resolve(req.result ? req.result.dataUrl : null);
+            req.onerror = () => resolve(null);
+          } catch (_) { resolve(null); }
+        });
+      }
+
+      async function deletePhotosByDay(dayId) {
+        const db = await getIDB();
+        if (!db) return 0;
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction(DB_STORE, "readwrite");
+            const store = tx.objectStore(DB_STORE);
+            const req = store.index("dayId").getAllKeys(dayId);
+            let count = 0;
+            req.onsuccess = () => {
+              const keys = req.result || [];
+              count = keys.length;
+              keys.forEach((k) => store.delete(k));
+            };
+            tx.oncomplete = () => resolve(count);
+            tx.onerror = () => resolve(0);
+          } catch (_) { resolve(0); }
+        });
+      }
+
+      async function deletePhotosByMeter(meterId) {
+        const db = await getIDB();
+        if (!db) return 0;
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction(DB_STORE, "readwrite");
+            const store = tx.objectStore(DB_STORE);
+            const req = store.index("meterId").getAllKeys(meterId);
+            let count = 0;
+            req.onsuccess = () => {
+              const keys = req.result || [];
+              count = keys.length;
+              keys.forEach((k) => store.delete(k));
+            };
+            tx.oncomplete = () => resolve(count);
+            tx.onerror = () => resolve(0);
+          } catch (_) { resolve(0); }
+        });
+      }
+
+      async function getAllPhotoStats() {
+        const db = await getIDB();
+        if (!db) return { count: 0, approxMB: 0 };
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction(DB_STORE, "readonly");
+            const req = tx.objectStore(DB_STORE).getAll();
+            req.onsuccess = () => {
+              const rows = req.result || [];
+              let chars = 0;
+              rows.forEach((r) => { chars += (r.dataUrl ? r.dataUrl.length : 0); });
+              resolve({ count: rows.length, approxMB: +(chars * 0.75 / (1024 * 1024)).toFixed(2) });
+            };
+            req.onerror = () => resolve({ count: 0, approxMB: 0 });
+          } catch (_) { resolve({ count: 0, approxMB: 0 }); }
+        });
+      }
+
+      async function clearAllPhotos() {
+        const db = await getIDB();
+        if (!db) return;
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction(DB_STORE, "readwrite");
+            tx.objectStore(DB_STORE).clear();
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+          } catch (_) { resolve(); }
+        });
+      }
+
+      async function runRetentionCleanup(showToastIfCleaned = false) {
+        const now = Date.now();
+        let removedDays = 0;
+        let purgedPhotoDays = 0;
+        const keptDays = [];
+
+        for (const day of state.days) {
+          if (day.status === "ended") {
+            const endedAt = day.endedAt || Date.parse(day.date) || now;
+            if (now - endedAt > RETENTION_DAYS_MS) {
+              await deletePhotosByDay(day.id);
+              removedDays++;
+              if (viewingDayId === day.id) viewingDayId = null;
+              continue;
+            }
+            if (!day.photosPurged && now - endedAt > PHOTO_TTL_AFTER_END_MS) {
+              await deletePhotosByDay(day.id);
+              day.photosPurged = true;
+              day.meters.forEach((m) => {
+                if (m.photoIds) m.photoIds = {};
+                if (m.aiPending) m.aiPending = {};
+              });
+              purgedPhotoDays++;
+            }
+          }
+          keptDays.push(day);
+        }
+
+        const changed = removedDays > 0 || purgedPhotoDays > 0;
+        if (changed) {
+          state.days = keptDays;
+          saveState();
+          if (showToastIfCleaned) {
+            toast(`Temizlik: ${removedDays} eski gün, ${purgedPhotoDays} günün fotoğrafı silindi.`, "success");
+          }
+        } else if (showToastIfCleaned) {
+          toast("Silinecek süresi dolmuş veri yok.", "success");
+        }
+        return changed;
+      }
+
+      function photoTtlText(day) {
+        if (!day || day.status !== "ended") return "Aktif (saklanıyor)";
+        if (day.photosPurged) return "Silindi (24 sa doldu)";
+        const remaining = PHOTO_TTL_AFTER_END_MS - (Date.now() - (day.endedAt || Date.now()));
+        if (remaining <= 0) return "Silinmek üzere";
+        const hrs = Math.floor(remaining / 3600000);
+        const mins = Math.floor((remaining % 3600000) / 60000);
+        return hrs > 0 ? `${hrs} sa ${mins} dk kaldı` : `${mins} dk kaldı`;
+      }
+
+      function getActiveDay() {
+        if (!state.activeDayId) return null;
+        return state.days.find((d) => d.id === state.activeDayId && d.status === "active") || null;
+      }
+
+      function getDayById(id) {
+        return state.days.find((d) => d.id === id) || null;
+      }
+
+      function getEndedDays() {
+        return state.days
+          .filter((d) => d.status === "ended")
+          .sort((a, b) => (b.endedAt || 0) - (a.endedAt || 0));
+      }
+
+      /* ===========================================================
+         THEME, NETWORK & NAVIGATION
+      =========================================================== */
+      function applyTheme() {
+        const theme = state.settings.theme === "dark" ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+        const metaTheme = $("#metaThemeColor");
+        if (metaTheme) metaTheme.setAttribute("content", theme === "dark" ? "#0c1315" : "#0f766e");
+        const sun = $("#themeIconSun");
+        const moon = $("#themeIconMoon");
+        if (sun && moon) {
+          sun.style.display = theme === "dark" ? "block" : "none";
+          moon.style.display = theme === "dark" ? "none" : "block";
+        }
+      }
+
+      function toggleTheme() {
+        state.settings.theme = state.settings.theme === "dark" ? "light" : "dark";
+        saveState();
+        applyTheme();
+        if (currentScreen === "settings") renderSettings();
+      }
+
+      function updateNetworkPill() {
+        const online = navigator.onLine;
+        const pill = $("#netPill");
+        const txt = $("#netPillText");
+        pill.className = `net-pill ${online ? "online" : "offline"}`;
+        txt.textContent = online ? (hasAiConfigured() ? "AI Hazır" : "Çevrimiçi") : "Çevrimdışı";
+      }
+
+      function openDrawer() {
+        $("#drawer").classList.add("open");
+        $("#drawerBackdrop").classList.add("open");
+      }
+
+      function closeDrawer() {
+        $("#drawer").classList.remove("open");
+        $("#drawerBackdrop").classList.remove("open");
+      }
+
+      function updateNavBadges() {
+        const active = getActiveDay();
+        const badge = $("#navActiveBadge");
+        if (active) {
+          badge.style.display = "inline-flex";
+          badge.textContent = `Açık • ${active.meters.length}`;
+        } else {
+          badge.style.display = "none";
+        }
+        $("#navHistBadge").textContent = String(getEndedDays().length);
+      }
+
+      function navigate(screenName, options = {}) {
+        currentScreen = screenName;
+        if (options.viewingDayId !== undefined) {
+          viewingDayId = options.viewingDayId;
+        } else if (screenName === "reading" && !options.keepViewing) {
+          viewingDayId = null;
+        }
+        $$(".screen").forEach((s) => s.classList.remove("active"));
+        $(`#screen-${screenName}`).classList.add("active");
+        $$(".nav-item").forEach((btn) => btn.classList.toggle("active", btn.dataset.screen === screenName));
+        closeDrawer();
+        updateNavBadges();
+        renderCurrentScreen();
+        window.scrollTo({ top: 0, behavior: "instant" });
+      }
+
+      function renderCurrentScreen() {
+        updateNavBadges();
+        updateNetworkPill();
+        if (currentScreen === "home") renderHome();
+        else if (currentScreen === "reading") renderReading();
+        else if (currentScreen === "history") renderHistory();
+        else if (currentScreen === "settings") renderSettings();
+      }
+
+      /* ===========================================================
+         SCREEN 1: HOME
+      =========================================================== */
+      function renderHome() {
+        const active = getActiveDay();
+        const ended = getEndedDays();
+        const total30Meters = state.days.reduce((sum, d) => sum + (d.meters ? d.meters.length : 0), 0);
+        const todayStr = todayISO();
+        const todayEndedMeters = ended
+          .filter((d) => d.date === todayStr)
+          .reduce((sum, d) => sum + d.meters.length, 0);
+        const todayMeters = (active && active.date === todayStr ? active.meters.length : 0) + todayEndedMeters;
+        const recent = ended.slice(0, 5);
+
+        let heroHtml = "";
+        if (active) {
+          const pages = Math.max(1, Math.ceil(active.meters.length / 6));
+          heroHtml = `
+            <div class="card hero-card">
+              <div class="hero-eyebrow">Aktif Okuma Günü • ${formatDateTR(active.date)}</div>
+              <div class="hero-title">${active.meters.length} Sayaç Okundu</div>
+              <div class="hero-desc">Tüm kayıtlar cihaz hafızasında güvende. Excel A4 düzeni: ${pages} sayfa.</div>
+              <div class="btn-row">
+                <button class="btn btn-white btn-lg" id="homeContinueBtn" type="button">Okumaya Devam Et</button>
+                <button class="btn btn-white-ghost btn-lg" id="homeQuickScanBtn" type="button">+ Yeni Sayaç</button>
+              </div>
+            </div>
+          `;
+        } else {
+          heroHtml = `
+            <div class="card hero-card">
+              <div class="hero-eyebrow">${formatDateLongTR(new Date())}</div>
+              <div class="hero-title">Bugünkü Okumaya Hazır</div>
+              <div class="hero-desc">Günü başlatıp sayaçları sırayla okutabilir veya elle girebilirsiniz. İnternet gerekmez.</div>
+              <button class="btn btn-white btn-lg btn-block" id="homeStartDayBtn" type="button">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                Günü Başlat
+              </button>
+            </div>
+          `;
+        }
+
+        const installBanner = deferredInstallPrompt ? `
+          <div class="alert alert-success mt-3" style="margin-bottom:0;justify-content:space-between;align-items:center;flex-wrap:wrap;">
+            <div>
+              <strong>Telefona Uygulama Gibi Kur</strong>
+              <div class="text-xs">Ana ekrana ekleyerek uçak modunda bile tek dokunuşla açabilirsiniz.</div>
+            </div>
+            <button class="btn btn-xs btn-primary" id="homeInstallBtn" type="button">Kur</button>
+          </div>
+        ` : "";
+
+        const apiBanner = !hasAiConfigured() ? `
+          <div class="alert alert-info mt-3" style="margin-bottom:0;">
+            <div>
+              <strong>Bilgi (Prototip Modu):</strong> Gemini API anahtarı henüz girilmemiş. Kamera ile fotoğraf çekip elle hızlıca yazabilir ya da Ayarlar'dan kendi ücretsiz anahtarınızı ekleyerek otomatik AI okuma açabilirsiniz.
+              <div class="mt-2"><button class="btn btn-xs btn-soft" id="homeGoSettingsBtn" type="button">API &amp; Ayarlara Git</button></div>
+            </div>
+          </div>
+        ` : "";
+
+        const recentHtml = recent.length > 0
+          ? recent.map((d) => {
+              const warns = d.meters.filter((m) => {
+                const c = computeSumCheck(m.values);
+                return c.isMismatch || c.hasMissing;
+              }).length;
+              return `
+                <div class="history-row">
+                  <div>
+                    <div class="history-date">${formatDateTR(d.date)} ${d.isSample ? '<span class="badge badge-info">Örnek</span>' : ''}</div>
+                    <div class="text-xs muted">${d.meters.length} sayaç • ${Math.max(1, Math.ceil(d.meters.length / 6))} A4 sayfa</div>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    ${warns > 0 ? `<span class="badge badge-warn">${warns} Uyarı</span>` : `<span class="badge badge-success">Doğru</span>`}
+                    <button class="btn btn-xs btn-soft" type="button" data-open-day="${esc(d.id)}">Aç</button>
+                    <button class="btn btn-xs btn-primary" type="button" data-export-day="${esc(d.id)}">Excel</button>
+                  </div>
+                </div>
+              `;
+            }).join("")
+          : `
+            <div class="card empty-state">
+              <div class="empty-icon">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                </svg>
+              </div>
+              <div style="font-weight:700;color:var(--text);">Henüz sonlandırılmış gün yok</div>
+              <div class="text-sm mt-2">İsterseniz 6 trafoluk örnek Excel tablosunu yükleyip A4 çıktısını hemen test edebilirsiniz.</div>
+              <button class="btn btn-soft btn-sm mt-3" id="homeLoadSampleBtn" type="button">Örnek 6'lı Gün Yükle (Test)</button>
+            </div>
+          `;
+
+        $("#screen-home").innerHTML = `
+          ${heroHtml}
+          <div class="kpi-grid">
+            <div class="kpi-box"><div class="kpi-val">${todayMeters}</div><div class="kpi-lbl">Bugün Okunan</div></div>
+            <div class="kpi-box"><div class="kpi-val">${total30Meters}</div><div class="kpi-lbl">Son 30 Gün</div></div>
+            <div class="kpi-box"><div class="kpi-val">${ended.length}</div><div class="kpi-lbl">Biten Gün</div></div>
+          </div>
+          ${installBanner}
+          ${apiBanner}
+          <div class="section-label">
+            <span>Son Günler</span>
+            ${ended.length > 0 ? `<button class="btn btn-xs btn-soft" id="homeAllHistBtn" type="button">Tümünü Gör</button>` : ""}
+          </div>
+          ${recentHtml}
+        `;
+
+        $("#homeStartDayBtn")?.addEventListener("click", () => startNewDay(todayISO()));
+        $("#homeContinueBtn")?.addEventListener("click", () => navigate("reading"));
+        $("#homeQuickScanBtn")?.addEventListener("click", () => {
+          navigate("reading");
+          setTimeout(() => openScanner(), 80);
+        });
+        $("#homeInstallBtn")?.addEventListener("click", triggerInstallPrompt);
+        $("#homeGoSettingsBtn")?.addEventListener("click", () => navigate("settings"));
+        $("#homeAllHistBtn")?.addEventListener("click", () => navigate("history"));
+        $("#homeLoadSampleBtn")?.addEventListener("click", () => loadSampleDay());
+
+        $$("[data-open-day]").forEach((btn) =>
+          btn.addEventListener("click", () => navigate("reading", { viewingDayId: btn.dataset.openDay }))
+        );
+        $$("[data-export-day]").forEach((btn) =>
+          btn.addEventListener("click", () => openExportModal(btn.dataset.exportDay))
+        );
+      }
+
+      /* ===========================================================
+         SCREEN 2: READING
+      =========================================================== */
+      function renderReading() {
+        const container = $("#screen-reading");
+        const day = viewingDayId ? getDayById(viewingDayId) : getActiveDay();
+
+        if (!day) {
+          container.innerHTML = `
+            <div class="page-title-row">
+              <div>
+                <h1 class="page-title">Okuma Ekranı</h1>
+                <p class="page-sub">Gün başlatılmadan sayaç kaydı açılmaz.</p>
+              </div>
+            </div>
+            <div class="card" style="text-align:center;padding:28px 18px;">
+              <div class="empty-icon" style="width:64px;height:64px;">
+                <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="4" width="18" height="18" rx="3"></rect>
+                  <line x1="8" y1="2" x2="8" y2="6"></line><line x1="16" y1="2" x2="16" y2="6"></line>
+                  <path d="M9 14l2 2 4-4"></path>
+                </svg>
+              </div>
+              <h2 style="margin:6px 0 6px;font-size:20px;">Yeni Okuma Günü Başlat</h2>
+              <p class="text-sm muted" style="max-width:340px;margin:0 auto 18px;">
+                Günü başlattığınızda uygulama kapansa veya şarj bitse bile verileriniz cihaz hafızasında güvenle saklanır.
+              </p>
+              <div class="field" style="max-width:240px;margin:0 auto 16px;text-align:left;">
+                <label for="newDayDate">Okuma Tarihi</label>
+                <input type="date" id="newDayDate" class="input mono" value="${todayISO()}" />
+              </div>
+              <button class="btn btn-primary btn-lg btn-block" style="max-width:320px;margin:0 auto;" id="startDayBtn" type="button">
+                Günü Başlat
+              </button>
+            </div>
+          `;
+          $("#startDayBtn").addEventListener("click", () => startNewDay($("#newDayDate").value || todayISO()));
+          return;
+        }
+
+        const isEnded = day.status === "ended";
+        const pageCount = Math.max(1, Math.ceil(day.meters.length / 6));
+        const pendingAiCount = day.meters.reduce((acc, m) => acc + Object.values(m.aiPending || {}).filter(Boolean).length, 0);
+
+        const draftHtml = (state.draftMeter && state.draftMeter.dayId === day.id) ? `
+          <div class="alert alert-warn" style="justify-content:space-between;align-items:center;flex-wrap:wrap;">
+            <div>
+              <strong>Yarım kalan sayaç kaydı var!</strong>
+              <div class="text-xs">Sıra #${state.draftMeter.slotNo} (${esc(state.draftMeter.defaultName)}) — devam ederseniz kaldığınız adımdan açılır.</div>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button class="btn btn-xs btn-primary" id="resumeDraftBtn" type="button">Devam Et</button>
+              <button class="btn btn-xs btn-danger-soft" id="discardDraftBtn" type="button">Sil</button>
+            </div>
+          </div>
+        ` : "";
+
+        const endedBanner = isEnded ? `
+          <div class="alert alert-info" style="justify-content:space-between;align-items:center;flex-wrap:wrap;">
+            <div>
+              <strong>Geçmiş Gün Düzenleme Modu</strong>
+              <div class="text-xs">30 günlük aktif arşivde. Fotoğraf durumu: <strong>${esc(photoTtlText(day))}</strong></div>
+            </div>
+            <button class="btn btn-xs btn-soft" id="backToHistBtn" type="button">← Geçmişe Dön</button>
+          </div>
+        ` : "";
+
+        let pendingAiBanner = "";
+        if (pendingAiCount > 0) {
+          if (navigator.onLine && hasAiConfigured()) {
+            pendingAiBanner = `
+              <div class="alert alert-warn" style="justify-content:space-between;align-items:center;flex-wrap:wrap;">
+                <div>
+                  <strong>${pendingAiCount} kare AI okuması bekliyor</strong>
+                  <div class="text-xs">Çevrimdışı çekilen fotoğrafları şimdi Gemini ile okutabilirsiniz.</div>
+                </div>
+                <button class="btn btn-xs btn-primary" id="processPendingAiBtn" type="button">Şimdi AI ile Oku</button>
+              </div>
+            `;
+          } else {
+            pendingAiBanner = `
+              <div class="alert alert-warn">
+                <div>
+                  <strong>${pendingAiCount} kare AI okuması kuyrukta</strong>
+                  <div class="text-xs">${navigator.onLine ? "Otomatik okuma için Ayarlar'dan API anahtarı girin." : "İnternet bağlandığında bu ekrandan tek tuşla okutabilirsiniz."}</div>
+                </div>
+              </div>
+            `;
+          }
+        }
+
+        const metersHtml = day.meters.length === 0
+          ? `
+            <div class="card empty-state">
+              <div class="empty-icon">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                  <circle cx="12" cy="13" r="4"></circle>
+                </svg>
+              </div>
+              <div style="font-weight:700;color:var(--text);">Henüz sayaç eklenmedi</div>
+              <div class="text-sm mt-2">Yukarıdaki <strong>+ Yeni Sayaç Oku</strong> butonuyla kamerayı açıp T1 → T2 → T3 → T → RI → RC → p sırasıyla okutun.</div>
+            </div>
+          `
+          : day.meters.map((m, idx) => {
+              const check = computeSumCheck(m.values);
+              const photoCount = m.photoIds ? Object.keys(m.photoIds).filter((k) => m.photoIds[k]).length : 0;
+              const pendingCount = Object.values(m.aiPending || {}).filter(Boolean).length;
+              const cardClass = (check.isMismatch || check.hasMissing || pendingCount > 0) ? "has-warn" : "all-ok";
+
+              const cells = STEPS.map((st) => {
+                const raw = m.values[st.key];
+                const isMiss = raw === "" || raw === null || raw === undefined;
+                const isPend = m.aiPending && m.aiPending[st.key];
+                return `
+                  <div class="val-chip ${isMiss ? "missing" : ""}">
+                    <span class="val-chip-k">${st.label}</span>
+                    <span class="val-chip-v">${isPend ? "AI?" : (isMiss ? "—" : esc(formatTrDisplay(raw, st.isDemand)))}</span>
+                  </div>
+                `;
+              }).join("");
+
+              const sumCell = `
+                <div class="val-chip total-chip" title="T1 + T2 + T3">
+                  <span class="val-chip-k">ΣT</span>
+                  <span class="val-chip-v">${check.sumTri !== null ? esc(formatSumTr(check.sumTri)) : "—"}</span>
+                </div>
+              `;
+
+              let statusBadge = `<span class="badge badge-success">✓ Uyumlu</span>`;
+              if (pendingCount > 0) statusBadge = `<span class="badge badge-warn">${pendingCount} AI Bekliyor</span>`;
+              else if (check.hasMissing) statusBadge = `<span class="badge badge-warn">Eksik Veri</span>`;
+              else if (check.isMismatch) statusBadge = `<span class="badge badge-warn">Fark: ${formatSumTr(check.diff)}</span>`;
+
+              return `
+                <div class="meter-card ${cardClass}">
+                  <div class="meter-head">
+                    <div>
+                      <div class="meter-name">
+                        <span class="meter-slot">#${m.slotNo || idx + 1}</span>
+                        <span>${esc(m.name)}</span>
+                      </div>
+                      <div class="meter-meta">
+                        <span>${formatDateTR(m.date || day.date)}</span>
+                        ${m.readAt ? `<span>• ${formatTimeTR(m.readAt)}</span>` : ""}
+                        ${photoCount > 0 ? `<span>• 📷 ${photoCount} foto</span>` : ""}
+                      </div>
+                    </div>
+                    ${statusBadge}
+                  </div>
+                  <div class="val-grid">${cells}${sumCell}</div>
+                  <div class="meter-foot">
+                    <span class="text-xs muted">Excel: Sayfa ${Math.floor(idx / 6) + 1}</span>
+                    <div style="display:flex;gap:6px;">
+                      <button class="btn btn-xs btn-soft" type="button" data-edit-meter="${esc(m.id)}">Düzenle</button>
+                      <button class="btn btn-xs btn-danger-soft" type="button" data-del-meter="${esc(m.id)}">Sil</button>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join("");
+
+        container.innerHTML = `
+          ${endedBanner}
+          ${draftHtml}
+          ${pendingAiBanner}
+
+          <div class="page-title-row">
+            <div>
+              <h1 class="page-title">${formatDateTR(day.date)} ${isEnded ? '<span class="badge badge-neutral">Sonlandırıldı</span>' : '<span class="badge badge-success">Gün Açık</span>'}</h1>
+              <p class="page-sub">${day.meters.length} sayaç • ${pageCount} A4 sayfa (${day.meters.length % 6 === 0 && day.meters.length > 0 ? "6/6 tam" : `${day.meters.length % 6}/6`} son sayfa)</p>
+            </div>
+            ${!isEnded ? `<input type="date" id="activeDayDateInput" class="input mono" style="width:auto;padding:7px 9px;font-size:12.5px;" value="${day.date}" title="Günün tarihini değiştir" />` : ""}
+          </div>
+
+          <div class="btn-row mb-3">
+            <button class="btn btn-primary btn-lg" id="newScanBtn" type="button">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                <circle cx="12" cy="13" r="4"></circle>
+              </svg>
+              + Yeni Sayaç Oku
+            </button>
+            <button class="btn btn-soft btn-lg" id="manualAddBtn" type="button">Elle Hızlı Ekle</button>
+          </div>
+
+          <div class="section-label">
+            <span>Okutulan Sayaç Listesi</span>
+            <span class="text-xs" style="text-transform:none;font-weight:600;">Otomatik kaydedildi ✓</span>
+          </div>
+
+          ${metersHtml}
+
+          <div class="divider"></div>
+          <div class="btn-row">
+            <button class="btn btn-soft" id="previewExportBtn" type="button" ${day.meters.length === 0 ? "disabled" : ""}>A4 Önizle / Excel</button>
+            ${!isEnded
+              ? `<button class="btn btn-success" id="endDayBtn" type="button">Günü Sonlandır</button>`
+              : `<button class="btn btn-primary" id="endDayExportBtn" type="button" ${day.meters.length === 0 ? "disabled" : ""}>Tekrar Dışa Aktar</button>`}
+          </div>
+        `;
+
+        $("#backToHistBtn")?.addEventListener("click", () => navigate("history"));
+        $("#activeDayDateInput")?.addEventListener("change", (e) => {
+          if (e.target.value) {
+            day.date = e.target.value;
+            saveState();
+            renderReading();
+          }
+        });
+        $("#resumeDraftBtn")?.addEventListener("click", () => openScanner(true, day.id));
+        $("#discardDraftBtn")?.addEventListener("click", async () => {
+          const ok = await askConfirm("Yarım Kaydı Sil", "Yarım kalan sayaç kaydı ve çekilen fotoğrafları silinsin mi?", { okText: "Sil" });
+          if (!ok) return;
+          if (state.draftMeter?.meterId) await deletePhotosByMeter(state.draftMeter.meterId);
+          state.draftMeter = null;
+          saveState();
+          renderReading();
+        });
+        $("#processPendingAiBtn")?.addEventListener("click", () => processAllPendingAi(day));
+        $("#newScanBtn")?.addEventListener("click", () => openScanner(false, day.id));
+        $("#manualAddBtn")?.addEventListener("click", () => openManualMeterModal(day.id));
+        $("#previewExportBtn")?.addEventListener("click", () => openExportModal(day.id));
+        $("#endDayExportBtn")?.addEventListener("click", () => openExportModal(day.id));
+        $("#endDayBtn")?.addEventListener("click", () => endCurrentDay(day));
+
+        $$("[data-edit-meter]").forEach((btn) =>
+          btn.addEventListener("click", () => openEditMeterModal(day.id, btn.dataset.editMeter))
+        );
+        $$("[data-del-meter]").forEach((btn) =>
+          btn.addEventListener("click", () => deleteMeter(day.id, btn.dataset.delMeter))
+        );
+      }
+
+      function startNewDay(isoDate) {
+        if (getActiveDay()) {
+          navigate("reading");
+          return;
+        }
+        const day = {
+          id: uid("day"),
+          date: isoDate || todayISO(),
+          status: "active",
+          startedAt: Date.now(),
+          endedAt: null,
+          photosPurged: false,
+          isSample: false,
+          meters: []
+        };
+        state.days.push(day);
+        state.activeDayId = day.id;
+        saveState();
+        toast(`${formatDateTR(day.date)} okuma günü başlatıldı.`, "success");
+        navigate("reading");
+      }
+
+      async function endCurrentDay(day) {
+        if (!day || day.status !== "active") return;
+        let msg = "";
+        if (day.meters.length === 0) {
+          msg = "Bugün hiç sayaç okunmadı. Yine de günü sonlandırmak istiyor musunuz?";
+        } else {
+          const warnCount = day.meters.filter((m) => {
+            const c = computeSumCheck(m.values);
+            return c.isMismatch || c.hasMissing;
+          }).length;
+          msg = warnCount > 0
+            ? `${day.meters.length} sayaçtan ${warnCount} tanesinde uyarı/eksik var. Günü sonlandırıp dışa aktarım ekranına geçilsin mi?`
+            : `${day.meters.length} sayaçla günü sonlandırıp A4 Excel önizlemesine geçilsin mi?\n\nFotoğraflar 24 saat sonra otomatik silinir, sayısal veriler 30 gün düzenlenebilir kalır.`;
+        }
+
+        const ok = await askConfirm("Günü Sonlandır", msg, { okText: "Sonlandır", tone: "success" });
+        if (!ok) return;
+
+        if (state.draftMeter && state.draftMeter.dayId === day.id) {
+          await deletePhotosByMeter(state.draftMeter.meterId);
+          state.draftMeter = null;
+        }
+        day.status = "ended";
+        day.endedAt = Date.now();
+        if (state.activeDayId === day.id) state.activeDayId = null;
+        saveState();
+        toast("Gün sonlandırıldı ✓", "success");
+        viewingDayId = day.id;
+        renderCurrentScreen();
+        if (day.meters.length > 0) openExportModal(day.id);
+      }
+
+      async function deleteMeter(dayId, meterId) {
+        const day = getDayById(dayId);
+        if (!day) return;
+        const m = day.meters.find((x) => x.id === meterId);
+        if (!m) return;
+        const ok = await askConfirm("Sayacı Sil", `"${m.name}" kaydı silinsin mi?`, { okText: "Sil" });
+        if (!ok) return;
+        day.meters = day.meters.filter((x) => x.id !== meterId);
+        saveState();
+        await deletePhotosByMeter(meterId);
+        toast(`"${m.name}" silindi.`);
+        renderCurrentScreen();
+      }
+
+      /* ===========================================================
+         SCREEN 3: HISTORY
+      =========================================================== */
+      function renderHistory() {
+        const ended = getEndedDays();
+        const total30Meters = ended.reduce((s, d) => s + d.meters.length, 0);
+        const curY = historyMonthCursor.getFullYear();
+        const curM = historyMonthCursor.getMonth();
+        const daysInMonth = new Date(curY, curM + 1, 0).getDate();
+        const todayIso = todayISO();
+
+        const perDayCounts = {};
+        const dayIdByDate = {};
+        for (let i = 1; i <= daysInMonth; i++) perDayCounts[i] = 0;
+        let monthTotal = 0;
+        let busiestDay = null;
+
+        state.days.forEach((d) => {
+          if (!d.date) return;
+          const [y, m, dd] = d.date.split("-").map(Number);
+          if (y === curY && m - 1 === curM) {
+            perDayCounts[dd] = (perDayCounts[dd] || 0) + d.meters.length;
+            monthTotal += d.meters.length;
+            dayIdByDate[dd] = d.id;
+          }
+        });
+
+        let maxCount = 0;
+        for (let i = 1; i <= daysInMonth; i++) {
+          if (perDayCounts[i] > maxCount) {
+            maxCount = perDayCounts[i];
+            busiestDay = i;
+          }
+        }
+
+        const barHtml = Array.from({ length: daysInMonth }, (_, idx) => {
+          const dayNum = idx + 1;
+          const cnt = perDayCounts[dayNum] || 0;
+          const hPct = maxCount > 0 && cnt > 0 ? Math.max(12, Math.round((cnt / maxCount) * 100)) : 0;
+          const iso = `${curY}-${String(curM + 1).padStart(2, "0")}-${String(dayNum).padStart(2, "0")}`;
+          const cls = cnt === 0 ? "empty" : (iso === todayIso ? "today" : "");
+          return `
+            <div class="day-bar-wrap" data-cal-day="${dayNum}" data-cal-dayid="${esc(dayIdByDate[dayNum] || "")}" title="${dayNum} ${MONTH_NAMES[curM]}: ${cnt} sayaç">
+              <div class="day-bar ${cls}" style="height:${hPct}%"></div>
+            </div>
+          `;
+        }).join("");
+
+        const calCellsHtml = Array.from({ length: daysInMonth }, (_, idx) => {
+          const dayNum = idx + 1;
+          const cnt = perDayCounts[dayNum] || 0;
+          const iso = `${curY}-${String(curM + 1).padStart(2, "0")}-${String(dayNum).padStart(2, "0")}`;
+          const has = cnt > 0;
+          const isT = iso === todayIso;
+          return `
+            <div class="cal-cell ${has ? "has-data" : ""} ${isT ? "is-today" : ""}" data-cal-day="${dayNum}" data-cal-dayid="${esc(dayIdByDate[dayNum] || "")}">
+              <span>${dayNum}</span>
+              <span class="cal-cnt">${has ? cnt : "·"}</span>
+            </div>
+          `;
+        }).join("");
+
+        const listHtml = ended.length === 0
+          ? `
+            <div class="card empty-state">
+              <div style="font-weight:700;color:var(--text);">Arşivde henüz biten gün yok</div>
+              <div class="text-sm mt-2">Günü sonlandırdığınızda burada 30 gün boyunca aktif şekilde düzenlenebilir ve dışa aktarılabilir kalır.</div>
+              <button class="btn btn-soft btn-sm mt-3" id="histLoadSampleBtn" type="button">Örnek 6'lı Gün Yükle</button>
+            </div>
+          `
+          : ended.map((d) => {
+              const warns = d.meters.filter((m) => {
+                const c = computeSumCheck(m.values);
+                return c.isMismatch || c.hasMissing;
+              }).length;
+              return `
+                <div class="history-row">
+                  <div style="min-width:140px;">
+                    <div class="history-date">${formatDateTR(d.date)} ${d.isSample ? '<span class="badge badge-info">Örnek</span>' : ''}</div>
+                    <div class="text-xs muted">${d.meters.length} sayaç • Foto: ${esc(photoTtlText(d))}</div>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    ${warns > 0 ? `<span class="badge badge-warn">${warns} Uyarı</span>` : `<span class="badge badge-success">Doğru</span>`}
+                    <button class="btn btn-xs btn-soft" type="button" data-open-hist="${esc(d.id)}">Düzenle</button>
+                    <button class="btn btn-xs btn-primary" type="button" data-exp-hist="${esc(d.id)}">Dışa Aktar</button>
+                    <button class="btn btn-xs btn-danger-soft" type="button" data-del-hist="${esc(d.id)}" title="Günü sil">Sil</button>
+                  </div>
+                </div>
+              `;
+            }).join("");
+
+        $("#screen-history").innerHTML = `
+          <div class="page-title-row">
+            <div>
+              <h1 class="page-title">Geçmiş Okumalar</h1>
+              <p class="page-sub">Son 30 günün verileri düzenlenebilir tutulur.</p>
+            </div>
+          </div>
+
+          <div class="kpi-grid" style="margin-top:0;margin-bottom:14px;">
+            <div class="kpi-box"><div class="kpi-val">${total30Meters}</div><div class="kpi-lbl">30 Gün Toplam</div></div>
+            <div class="kpi-box"><div class="kpi-val">${ended.length}</div><div class="kpi-lbl">Kayıtlı Gün</div></div>
+            <div class="kpi-box"><div class="kpi-val">${monthTotal}</div><div class="kpi-lbl">${MONTH_NAMES[curM]} Toplam</div></div>
+          </div>
+
+          <div class="card">
+            <div class="month-nav">
+              <button class="icon-btn" id="prevMonthBtn" type="button" aria-label="Önceki ay">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 18l-6-6 6-6"></path></svg>
+              </button>
+              <div class="month-title">${MONTH_NAMES[curM]} ${curY} (1–${daysInMonth} Gün Raporu)</div>
+              <button class="icon-btn" id="nextMonthBtn" type="button" aria-label="Sonraki ay">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 18l6-6-6-6"></path></svg>
+              </button>
+            </div>
+            <div class="days-chart">${barHtml}</div>
+            <div class="days-grid-cal">${calCellsHtml}</div>
+            <div class="text-xs muted mt-2" style="text-align:center;">
+              ${busiestDay ? `En yoğun gün: <strong>${busiestDay} ${MONTH_NAMES[curM]}</strong> (${maxCount} sayaç) • Günlük sayı üzerine dokunarak açabilirsiniz.` : "Bu ayda henüz okuma kaydı yok."}
+            </div>
+          </div>
+
+          <div class="section-label">
+            <span>Son 30 Gün Listesi</span>
+            <span class="text-xs" style="text-transform:none;font-weight:600;">30 günü aşanlar otomatik silinir</span>
+          </div>
+          ${listHtml}
+        `;
+
+        $("#prevMonthBtn").addEventListener("click", () => {
+          historyMonthCursor = new Date(curY, curM - 1, 1);
+          renderHistory();
+        });
+        $("#nextMonthBtn").addEventListener("click", () => {
+          historyMonthCursor = new Date(curY, curM + 1, 1);
+          renderHistory();
+        });
+        $("#histLoadSampleBtn")?.addEventListener("click", () => loadSampleDay());
+
+        $$("[data-cal-dayid]").forEach((el) => {
+          el.addEventListener("click", () => {
+            const id = el.dataset.calDayid;
+            const dNum = el.dataset.calDay;
+            if (id) {
+              const target = getDayById(id);
+              if (target && target.status === "active") navigate("reading");
+              else navigate("reading", { viewingDayId: id });
+            } else {
+              toast(`${dNum} ${MONTH_NAMES[curM]}: 0 sayaç okundu.`);
+            }
+          });
+        });
+
+        $$("[data-open-hist]").forEach((btn) =>
+          btn.addEventListener("click", () => navigate("reading", { viewingDayId: btn.dataset.openHist }))
+        );
+        $$("[data-exp-hist]").forEach((btn) =>
+          btn.addEventListener("click", () => openExportModal(btn.dataset.expHist))
+        );
+        $$("[data-del-hist]").forEach((btn) =>
+          btn.addEventListener("click", async () => {
+            const id = btn.dataset.delHist;
+            const d = getDayById(id);
+            if (!d) return;
+            const ok = await askConfirm(
+              "Günü Sil",
+              `${formatDateTR(d.date)} gününe ait ${d.meters.length} sayaç kaydı kalıcı olarak silinsin mi?`,
+              { okText: "Sil" }
+            );
+            if (!ok) return;
+            await deletePhotosByDay(id);
+            state.days = state.days.filter((x) => x.id !== id);
+            if (state.draftMeter && state.draftMeter.dayId === id) state.draftMeter = null;
+            saveState();
+            toast("Gün kaydı silindi.");
+            renderHistory();
+          })
+        );
+      }
+
+      /* ===========================================================
+         SCREEN 4: SETTINGS & ABOUT
+      =========================================================== */
+      async function renderSettings() {
+        const pStats = await getAllPhotoStats();
+        let isPersisted = false;
+        try {
+          if (navigator.storage && navigator.storage.persisted) isPersisted = await navigator.storage.persisted();
+        } catch (_) {}
+
+        const s = state.settings;
+        const isPwaInstalled = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+
+        $("#screen-settings").innerHTML = `
+          <div class="page-title-row">
+            <div>
+              <h1 class="page-title">Ayarlar &amp; Hakkında</h1>
+              <p class="page-sub">Görünüm, AI bağlantısı, depolama ve yol haritası</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 style="margin:0 0 8px;font-size:16px;">Görünüm &amp; Geri Bildirim</h3>
+            <div class="switch-row">
+              <div>
+                <div style="font-weight:700;font-size:14.5px;">Koyu Tema</div>
+                <div class="text-xs muted">Karanlık trafo odalarında göz yormaz.</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="setDarkTheme" ${s.theme === "dark" ? "checked" : ""} />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="switch-row">
+              <div>
+                <div style="font-weight:700;font-size:14.5px;">Titreşim ve Sesli Uyarı</div>
+                <div class="text-xs muted">Okuma başarılı / parlama uyarısında geri bildirim.</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="setSoundHaptic" ${s.soundHaptic ? "checked" : ""} />
+                <span class="slider"></span>
+              </label>
+            </div>
+            ${deferredInstallPrompt && !isPwaInstalled ? `
+              <div class="mt-2">
+                <button class="btn btn-primary btn-sm btn-block" id="settingsInstallBtn" type="button">Ana Ekrana Ekle (Uygulama Gibi Kur)</button>
+              </div>
+            ` : ""}
+          </div>
+
+          <div class="card">
+            <h3 style="margin:0 0 4px;font-size:16px;">Gemini AI Ayarları</h3>
+            <p class="text-xs muted" style="margin:0 0 12px;">
+              Güvenlik nedeniyle API anahtarı asla kaynak koduna gömülmez; yalnızca bu cihazda saklanır. Çoklu kullanıcıya açarken aşağıdaki <strong>Proxy URL</strong> (Cloudflare Worker) alanını kullanın.
+            </p>
+            <div class="field">
+              <label for="setApiKey">Gemini API Anahtarı (aistudio.google.com/apikey)</label>
+              <div style="display:flex;gap:6px;">
+                <input type="password" id="setApiKey" class="input mono" placeholder="AQ... veya AIza..." value="${esc(s.apiKey)}" autocomplete="off" />
+                <button class="btn btn-soft btn-sm" id="toggleKeyVisBtn" type="button">Göster</button>
+              </div>
+              <div class="hint">Google AI Studio'dan alınan yeni anahtarlar <strong>AQ.</strong> ile başlar (eski anahtarlar AIza...).</div>
+            </div>
+            <div class="field">
+              <label for="setModel">Gemini Modeli</label>
+              <select id="setModel" class="select">
+                <option value="gemini-3.5-flash-lite" ${s.model === "gemini-3.5-flash-lite" ? "selected" : ""}>gemini-3.5-flash-lite (Önerilen • Hızlı &amp; Ücretsiz Katman)</option>
+                <option value="gemini-3.1-flash-lite" ${s.model === "gemini-3.1-flash-lite" ? "selected" : ""}>gemini-3.1-flash-lite (Ultra Hızlı • Ücretsiz Katman)</option>
+                <option value="gemini-3.8-flash" ${s.model === "gemini-3.8-flash" ? "selected" : ""}>gemini-3.8-flash (Yüksek Doğruluk • Ücretsiz Katman)</option>
+                <option value="gemini-4-hydrogen" ${s.model === "gemini-4-hydrogen" ? "selected" : ""}>gemini-4-hydrogen (Gemini 4 • Ücretsiz Katman)</option>
+                <option value="gemini-3.6-flash" ${s.model === "gemini-3.6-flash" ? "selected" : ""}>gemini-3.6-flash (Dengeli • Ücretsiz Katman)</option>
+                <option value="custom" ${s.model === "custom" ? "selected" : ""}>Özel model adı...</option>
+              </select>
+            </div>
+            <div class="field" id="customModelWrap" style="display:${s.model === "custom" ? "block" : "none"}">
+              <label for="setCustomModel">Özel Model Kodu</label>
+              <input type="text" id="setCustomModel" class="input mono" placeholder="örn: gemini-3.8-flash" value="${esc(s.customModel)}" />
+            </div>
+            <div class="field">
+              <label for="setProxyUrl">Ortak Proxy URL (İsteğe bağlı • Faz 2 Cloudflare Worker)</label>
+              <input type="url" id="setProxyUrl" class="input mono" placeholder="https://sayac-proxy.kullanici.workers.dev" value="${esc(s.proxyUrl || "")}" />
+              <div class="hint">Bu alan doldurulursa API anahtarı sunucuda gizli durur; telefonlarda anahtar gerekmez.</div>
+            </div>
+            <div class="switch-row">
+              <div>
+                <div style="font-weight:700;font-size:14.5px;">Yüksek Güvende Otomatik İlerle</div>
+                <div class="text-xs muted">Kapalıyken her kareyi gözle onaylarsınız (en güvenlisi).</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="setAutoApprove" ${s.autoApprove ? "checked" : ""} />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="btn-row mt-2">
+              <button class="btn btn-primary btn-sm" id="saveAiSettingsBtn" type="button">Kaydet</button>
+              <button class="btn btn-soft btn-sm" id="testApiBtn" type="button">Bağlantıyı Test Et</button>
+            </div>
+            <div id="apiTestResult" class="mt-2"></div>
+          </div>
+
+          <div class="card">
+            <h3 style="margin:0 0 8px;font-size:16px;">Hafıza &amp; Yedekleme</h3>
+            <div class="text-sm muted" style="line-height:1.6;">
+              <div>• Kayıtlı Gün Sayısı: <strong>${state.days.length}</strong> (Son 30 gün tutulur)</div>
+              <div>• Cihazdaki Fotoğraf: <strong>${pStats.count} adet</strong> (~${pStats.approxMB} MB) — gün bitiminden 24 saat sonra silinir</div>
+              <div>• Kalıcı Depolama İzni: <strong>${isPersisted ? "Aktif ✓" : "Tarayıcı yönetimli"}</strong></div>
+              <div>• Uygulama Modu: <strong>${isPwaInstalled ? "Kurulu PWA ✓" : "Tarayıcı"}</strong></div>
+            </div>
+            <div class="btn-row mt-3">
+              <button class="btn btn-soft btn-sm" id="backupJsonBtn" type="button">Yedek İndir (JSON)</button>
+              <button class="btn btn-soft btn-sm" id="restoreJsonBtn" type="button">Yedekten Yükle</button>
+            </div>
+            <div class="btn-row mt-2">
+              <button class="btn btn-soft btn-sm" id="runCleanupNowBtn" type="button">Temizliği Kontrol Et</button>
+              <button class="btn btn-soft btn-sm" id="settingsSampleBtn" type="button">Örnek 6'lı Gün Yükle</button>
+            </div>
+            <div class="mt-2">
+              <button class="btn btn-danger-soft btn-sm btn-block" id="resetAllBtn" type="button">Tüm Verileri Sıfırla</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 style="margin:0 0 8px;font-size:16px;">Hakkında &amp; Ürün Yol Haritası</h3>
+            <p class="text-sm muted" style="margin:0 0 10px;">
+              Sayaç Okuyucu v1.1, GitHub Pages üzerinden HTTPS kamera + çevrimdışı PWA desteğiyle çalışan saha prototipidir:
+            </p>
+            <div class="roadmap-item"><span>⚡ Elektrik Sayaçları (T1, T2, T3, T, RI, RC, p)</span><span class="badge badge-success">Aktif</span></div>
+            <div class="roadmap-item"><span>🔥 Doğalgaz Sayaçları</span><span class="badge badge-neutral">Yakında</span></div>
+            <div class="roadmap-item"><span>💧 Su Sayaçları</span><span class="badge badge-neutral">Yakında</span></div>
+            <div class="divider"></div>
+            <div class="text-xs muted" style="line-height:1.55;">
+              <strong>Faz 2 (Binlerce Kullanıcıya Açılış):</strong><br/>
+              • Tek merkezli <strong>Cloudflare Worker</strong> proxy sunucusuyla gizli API anahtarı &amp; sıfır kullanıcı ayarı<br/>
+              • 7 kareyi tek kolajda göndererek ~7 kat hız ve maliyet avantajı<br/>
+              • Kişi bazlı izole veriler ve çoklu sektör şablonları (Elektrik / Gaz / Su)
+            </div>
+          </div>
+        `;
+
+        $("#setDarkTheme").addEventListener("change", (e) => {
+          state.settings.theme = e.target.checked ? "dark" : "light";
+          saveState();
+          applyTheme();
+        });
+        $("#setSoundHaptic").addEventListener("change", (e) => {
+          state.settings.soundHaptic = e.target.checked;
+          saveState();
+        });
+        $("#settingsInstallBtn")?.addEventListener("click", triggerInstallPrompt);
+        $("#toggleKeyVisBtn").addEventListener("click", () => {
+          const inp = $("#setApiKey");
+          const isPwd = inp.type === "password";
+          inp.type = isPwd ? "text" : "password";
+          $("#toggleKeyVisBtn").textContent = isPwd ? "Gizle" : "Göster";
+        });
+        $("#setModel").addEventListener("change", (e) => {
+          $("#customModelWrap").style.display = e.target.value === "custom" ? "block" : "none";
+        });
+        $("#saveAiSettingsBtn").addEventListener("click", () => {
+          state.settings.apiKey = $("#setApiKey").value.trim();
+          state.settings.proxyUrl = $("#setProxyUrl").value.trim().replace(/\/+$/, "");
+          state.settings.model = $("#setModel").value;
+          state.settings.customModel = $("#setCustomModel").value.trim();
+          state.settings.autoApprove = $("#setAutoApprove").checked;
+          saveState();
+          updateNetworkPill();
+          toast("AI ayarları kaydedildi ✓", "success");
+        });
+        $("#testApiBtn").addEventListener("click", () => testGeminiApi());
+        $("#backupJsonBtn").addEventListener("click", exportJsonBackup);
+        $("#restoreJsonBtn").addEventListener("click", () => $("#restoreJsonInput").click());
+        $("#runCleanupNowBtn").addEventListener("click", async () => {
+          await runRetentionCleanup(true);
+          renderSettings();
+        });
+        $("#settingsSampleBtn").addEventListener("click", () => loadSampleDay());
+        $("#resetAllBtn").addEventListener("click", async () => {
+          const ok1 = await askConfirm("Tüm Verileri Sıfırla", "TÜM günler, sayaçlar ve fotoğraflar silinecek. Emin misiniz?", { okText: "Devam Et" });
+          if (!ok1) return;
+          const ok2 = await askConfirm("Son Onay", "Bu işlem geri alınamaz! Tüm cihaz kayıtları silinsin mi?", { okText: "Evet, Sıfırla" });
+          if (!ok2) return;
+          await clearAllPhotos();
+          const kept = {
+            theme: state.settings.theme,
+            apiKey: state.settings.apiKey,
+            proxyUrl: state.settings.proxyUrl,
+            model: state.settings.model,
+            customModel: state.settings.customModel
+          };
+          state = cloneObj(DEFAULT_STATE);
+          Object.assign(state.settings, kept);
+          viewingDayId = null;
+          saveState();
+          toast("Tüm veriler sıfırlandı.");
+          navigate("home");
+        });
+      }
+
+      async function callGeminiRequest(bodyObj, overrideOpts = {}) {
+        const proxyUrl = (overrideOpts.proxyUrl !== undefined ? overrideOpts.proxyUrl : (state.settings.proxyUrl || "")).trim().replace(/\/+$/, "");
+        const key = (overrideOpts.apiKey !== undefined ? overrideOpts.apiKey : (state.settings.apiKey || "")).trim();
+        const model = overrideOpts.model || activeModelName();
+
+        if (proxyUrl) {
+          return fetch(proxyUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ model, payload: bodyObj })
+          });
+        }
+        return fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(bodyObj)
+          }
+        );
+      }
+
+      async function testGeminiApi() {
+        const key = $("#setApiKey").value.trim();
+        const proxyUrl = $("#setProxyUrl").value.trim().replace(/\/+$/, "");
+        const modelSel = $("#setModel").value;
+        const model = modelSel === "custom" ? ($("#setCustomModel").value.trim() || "gemini-3.5-flash-lite") : modelSel;
+        const resBox = $("#apiTestResult");
+
+        if (!key && !proxyUrl) {
+          resBox.innerHTML = `<div class="alert alert-warn" style="margin:0;">Önce API anahtarınızı veya Proxy URL adresinizi girin.</div>`;
+          return;
+        }
+        if (!navigator.onLine) {
+          resBox.innerHTML = `<div class="alert alert-warn" style="margin:0;">İnternet bağlantısı yok.</div>`;
+          return;
+        }
+
+        resBox.innerHTML = `<div class="alert alert-info" style="margin:0;align-items:center;"><div class="spinner" style="width:18px;height:18px;"></div> Test ediliyor (${esc(model)})...</div>`;
+        try {
+          const resp = await callGeminiRequest(
+            {
+              contents: [{ parts: [{ text: 'Sadece {"ok":true} döndür.' }] }],
+              generationConfig: { responseMimeType: "application/json" }
+            },
+            { apiKey: key, proxyUrl, model }
+          );
+          if (!resp.ok) {
+            const errTxt = await resp.text();
+            throw new Error(`HTTP ${resp.status}: ${errTxt.slice(0, 180)}`);
+          }
+          resBox.innerHTML = `<div class="alert alert-success" style="margin:0;"><strong>Bağlantı başarılı!</strong> Model: ${esc(model)}${proxyUrl ? " (Proxy üzerinden)" : ""} çalışıyor.</div>`;
+        } catch (err) {
+          resBox.innerHTML = `<div class="alert alert-danger" style="margin:0;"><strong>Hata:</strong> ${esc(err.message)}</div>`;
+        }
+      }
+
+      /* ===========================================================
+         GUIDED RECTANGULAR CAMERA SCANNER
+      =========================================================== */
+      async function openScanner(resume = false, targetDayId = null) {
+        const day = targetDayId ? getDayById(targetDayId) : (viewingDayId ? getDayById(viewingDayId) : getActiveDay());
+        if (!day) {
+          toast("Önce bir okuma günü başlatın.", "warn");
+          return;
+        }
+
+        if (resume && state.draftMeter && state.draftMeter.dayId === day.id) {
+          // Keep existing draft
+        } else {
+          const slotNo = getNextSlotNo(day);
+          state.draftMeter = {
+            meterId: uid("m"),
+            dayId: day.id,
+            slotNo,
+            defaultName: `TRAFO ${slotNo}`,
+            date: day.date,
+            values: { T1: "", T2: "", T3: "", T: "", RI: "", RC: "", p: "" },
+            photoIds: {},
+            aiPending: {},
+            startedAt: Date.now()
+          };
+          saveState();
+        }
+
+        const firstEmpty = STEPS.findIndex((st) => {
+          const v = state.draftMeter.values[st.key];
+          const p = state.draftMeter.aiPending[st.key];
+          return (v === "" || v === undefined || v === null) && !p;
+        });
+        scanStepIndex = firstEmpty === -1 ? STEPS.length : firstEmpty;
+
+        $("#scannerOverlay").classList.add("open");
+        document.body.style.overflow = "hidden";
+        hideScanPanels();
+        renderScanHeader();
+
+        if (scanStepIndex >= STEPS.length) openScanFinishPanel();
+        else await startCameraStream();
+      }
+
+      function closeScanner() {
+        stopCameraStream();
+        $("#scannerOverlay").classList.remove("open");
+        document.body.style.overflow = "";
+        hideScanPanels();
+        renderCurrentScreen();
+      }
+
+      async function startCameraStream() {
+        const fallback = $("#camFallbackBox");
+        const video = $("#scanVideo");
+        if (scanStream) {
+          fallback.classList.remove("show");
+          $("#scanMaskWrap").style.display = "flex";
+          return;
+        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          $("#camFallbackReason").textContent = "Tarayıcı canlı kamera erişimini desteklemiyor (dosya:// üzerinden açıldığında olur). GitHub Pages HTTPS linkinden açarak canlı dikdörtgen kamerayı kullanabilirsiniz.";
+          fallback.classList.add("show");
+          $("#scanMaskWrap").style.display = "none";
+          return;
+        }
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: {
+              facingMode: { ideal: "environment" },
+              width: { ideal: 1920 },
+              height: { ideal: 1080 }
+            },
+            audio: false
+          });
+          // Guard against user closing scanner while permission prompt was open
+          if (!$("#scannerOverlay").classList.contains("open")) {
+            stream.getTracks().forEach((t) => t.stop());
+            return;
+          }
+          scanStream = stream;
+          video.srcObject = scanStream;
+          await video.play().catch(() => {});
+          scanTrack = scanStream.getVideoTracks()[0] || null;
+          const caps = scanTrack && scanTrack.getCapabilities ? scanTrack.getCapabilities() : {};
+          const torchBtn = $("#torchBtn");
+          torchOn = false;
+          $("#torchLbl").textContent = "Flaş";
+          torchBtn.style.color = "#fff";
+          if (caps && caps.torch) {
+            torchBtn.style.opacity = "1";
+            torchBtn.disabled = false;
+          } else {
+            torchBtn.style.opacity = "0.4";
+            torchBtn.disabled = true;
+          }
+          fallback.classList.remove("show");
+          $("#scanMaskWrap").style.display = "flex";
+        } catch (err) {
+          $("#camFallbackReason").textContent = `Kamera izni alınamadı (${err.name || "hata"}). Tarayıcı site izinlerinden kamerayı açabilir, kameradan fotoğraf çekebilir veya elle girebilirsiniz.`;
+          fallback.classList.add("show");
+          $("#scanMaskWrap").style.display = "none";
+        }
+      }
+
+      function stopCameraStream() {
+        if (scanStream) {
+          scanStream.getTracks().forEach((t) => t.stop());
+          scanStream = null;
+          scanTrack = null;
+        }
+        torchOn = false;
+        const torchBtn = $("#torchBtn");
+        if (torchBtn) {
+          $("#torchLbl").textContent = "Flaş";
+          torchBtn.style.color = "#fff";
+        }
+        const v = $("#scanVideo");
+        if (v) v.srcObject = null;
+      }
+
+      async function toggleTorch() {
+        if (!scanTrack || !scanTrack.applyConstraints) return;
+        try {
+          torchOn = !torchOn;
+          await scanTrack.applyConstraints({ advanced: [{ torch: torchOn }] });
+          $("#torchLbl").textContent = torchOn ? "Açık" : "Flaş";
+          $("#torchBtn").style.color = torchOn ? "#fde047" : "#fff";
+        } catch (_) {
+          toast("Bu cihazda flaş kontrolü desteklenmiyor.", "warn");
+        }
+      }
+
+      function hideScanPanels() {
+        $("#scanConfirmPanel").classList.remove("open");
+        $("#scanFinishPanel").classList.remove("open");
+        $("#scanBottomBar").style.display = "block";
+      }
+
+      function renderScanHeader() {
+        const draft = state.draftMeter;
+        if (!draft) return;
+        const isFinish = scanStepIndex >= STEPS.length;
+        if (isFinish) {
+          $("#scanStepTitle").textContent = "Son Adım — Trafo / Sayaç Adı";
+          $("#scanStepSub").textContent = `Sıra #${draft.slotNo} • Kontrol edin ve kaydedin`;
+        } else {
+          const st = STEPS[scanStepIndex];
+          $("#scanStepTitle").textContent = `${scanStepIndex + 1}/7 — ${st.label} Okutun`;
+          $("#scanStepSub").textContent = `${st.desc} (OBIS ${st.obis} • ${st.unit})`;
+          $("#scanGuideHint").textContent = `Sayaç ekranındaki ${st.label} (${st.obis}) satırını dikdörtgene hizalayın`;
+        }
+
+        const pills = STEPS.map((st, idx) => {
+          const hasVal = draft.values[st.key] !== "" && draft.values[st.key] !== undefined;
+          const isPend = draft.aiPending && draft.aiPending[st.key];
+          let cls = "";
+          if (idx === scanStepIndex) cls = "active";
+          else if (hasVal) cls = "done";
+          else if (isPend) cls = "queued";
+          return `<button type="button" class="step-pill ${cls}" data-jump-step="${idx}">${st.label}${hasVal ? " ✓" : (isPend ? " ⏳" : "")}</button>`;
+        }).join("") + `<button type="button" class="step-pill ${isFinish ? "active" : ""}" data-jump-step="${STEPS.length}">Ad</button>`;
+
+        $("#scanStepPills").innerHTML = pills;
+        $$("[data-jump-step]").forEach((btn) =>
+          btn.addEventListener("click", () => {
+            const targetIdx = Number(btn.dataset.jumpStep);
+            scanStepIndex = targetIdx;
+            if (targetIdx >= STEPS.length) openScanFinishPanel();
+            else {
+              hideScanPanels();
+              renderScanHeader();
+              startCameraStream();
+            }
+          })
+        );
+      }
+
+      function captureCutoutResult() {
+        const video = $("#scanVideo");
+        if (!video || !video.videoWidth || !video.videoHeight) return null;
+        const stage = $("#scanStage").getBoundingClientRect();
+        const cut = $("#scanCutout").getBoundingClientRect();
+
+        const vw = video.videoWidth;
+        const vh = video.videoHeight;
+        const cw = stage.width;
+        const ch = stage.height;
+        if (!cw || !ch) return null;
+
+        const scale = Math.max(cw / vw, ch / vh);
+        const dispW = vw * scale;
+        const dispH = vh * scale;
+        const offsetX = (dispW - cw) / 2;
+        const offsetY = (dispH - ch) / 2;
+
+        const gx = cut.left - stage.left;
+        const gy = cut.top - stage.top;
+        const gw = cut.width;
+        const gh = cut.height;
+
+        const padX = gw * 0.04;
+        const padY = gh * 0.08;
+
+        let sx = (gx - padX + offsetX) / scale;
+        let sy = (gy - padY + offsetY) / scale;
+        let sw = (gw + padX * 2) / scale;
+        let sh = (gh + padY * 2) / scale;
+
+        sx = Math.max(0, sx);
+        sy = Math.max(0, sy);
+        if (sx + sw > vw) sw = vw - sx;
+        if (sy + sh > vh) sh = vh - sy;
+        if (sw < 10 || sh < 10) return null;
+
+        const maxOutW = 1000;
+        const outScale = Math.min(1, maxOutW / sw);
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(sw * outScale));
+        canvas.height = Math.max(1, Math.round(sh * outScale));
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+
+        const quality = analyzeCanvasQuality(canvas);
+        return { dataUrl: canvas.toDataURL("image/jpeg", 0.86), quality };
+      }
+
+      function resizeImageFileToResult(file) {
+        return new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const img = new Image();
+            img.onload = () => {
+              const maxW = 1200;
+              const sc = Math.min(1, maxW / Math.max(1, img.width));
+              const canvas = document.createElement("canvas");
+              canvas.width = Math.max(1, Math.round(img.width * sc));
+              canvas.height = Math.max(1, Math.round(img.height * sc));
+              const ctx = canvas.getContext("2d");
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              const quality = analyzeCanvasQuality(canvas);
+              resolve({ dataUrl: canvas.toDataURL("image/jpeg", 0.85), quality });
+            };
+            img.onerror = () => resolve(null);
+            img.src = reader.result;
+          };
+          reader.onerror = () => resolve(null);
+          reader.readAsDataURL(file);
+        });
+      }
+
+      async function handleStepPhotoCaptured(dataUrl, quality = { warning: "" }) {
+        if (!dataUrl || !state.draftMeter) return;
+        const st = STEPS[scanStepIndex];
+        const photoId = `${state.draftMeter.meterId}_${st.key}`;
+        await savePhoto(photoId, state.draftMeter.dayId, state.draftMeter.meterId, st.key, dataUrl);
+        state.draftMeter.photoIds[st.key] = photoId;
+        saveState();
+
+        openScanConfirmPanel(dataUrl, false, quality.warning);
+
+        if (navigator.onLine && hasAiConfigured()) {
+          renderConfirmPanelContent(dataUrl, { loading: true, localWarn: quality.warning });
+          const aiRes = await readMeterPhotoWithGemini(dataUrl, st);
+          if (aiRes && aiRes.readable && !aiRes.obisMismatch) beepFeedback("ok");
+          else beepFeedback("warn");
+          renderConfirmPanelContent(dataUrl, { loading: false, ai: aiRes, localWarn: quality.warning });
+
+          if (
+            state.settings.autoApprove &&
+            aiRes &&
+            aiRes.readable &&
+            aiRes.confidence >= 0.92 &&
+            !aiRes.obisMismatch &&
+            aiRes.value !== ""
+          ) {
+            const norm = normalizeInputString(aiRes.value, !!st.isDemand);
+            let triWarn = false;
+            if (st.key === "T") triWarn = computeSumCheck({ ...state.draftMeter.values, T: norm }).isMismatch;
+            if (norm !== "" && !triWarn) {
+              toast(`${st.label}: ${formatTrDisplay(norm, st.isDemand)} otomatik onaylandı ✓`, "success");
+              setTimeout(() => {
+                if (
+                  $("#scanConfirmPanel").classList.contains("open") &&
+                  scanStepIndex < STEPS.length &&
+                  STEPS[scanStepIndex].key === st.key
+                ) {
+                  commitStepValue(norm, false);
+                }
+              }, 850);
+            }
+          }
+        } else if (quality.warning) {
+          beepFeedback("warn");
+        }
+      }
+
+      async function readMeterPhotoWithGemini(dataUrl, step) {
+        if (!hasAiConfigured() || !navigator.onLine) {
+          return { readable: false, value: "", confidence: 0, reason: "Çevrimdışı veya API/Proxy ayarı yok." };
+        }
+        const base64 = dataUrl.split(",")[1];
+        const prompt = `Sen bir elektrik sayacı LCD ekran okuyucususun (Makel, Luna, Köhler, Landis+Gyr vb. herhangi bir marka olabilir).
+Kullanıcı şu anda "${step.label}" değerini (${step.desc}, tipik OBIS kodu: ${step.obis}, birim: ${step.unit}) okutuyor.
+Görüntüdeki büyük ana sayısal değeri oku. Baştaki sıfırları ${step.isDemand ? "koruyarak (örn 000.256)" : "atabilirsin ancak ondalık noktasını tam doğru koy (örn 19319.646)"}. Birim yazma.
+Ayrıca ekranda OBIS kodu (ör. 1.8.1, 1.8.2, 1.8.3, 1.8.0, 5.8.0, 8.8.0, 1.6.0) görünüyorsa "obisSeen" alanına yaz.
+Işık parlaması, bulanıklık, gölge, eksik hane varsa "readable": false yap ve "reason" alanına kısa Türkçe sebep yaz.
+Eğer ekranda ana sayı net okunuyorsa "readable": true yap.
+SADECE şu JSON formatında yanıt ver:
+{"value":"19319.646","obisSeen":"1.8.1","readable":true,"confidence":0.95,"reason":""}`;
+
+        try {
+          const resp = await callGeminiRequest({
+            contents: [{
+              parts: [
+                { text: prompt },
+                { inline_data: { mime_type: "image/jpeg", data: base64 } }
+              ]
+            }],
+            generationConfig: {
+              temperature: 0.1,
+              responseMimeType: "application/json"
+            }
+          });
+
+          if (!resp.ok) {
+            const errBody = await resp.text();
+            return {
+              readable: false, value: "", confidence: 0,
+              reason: `API hatası (${resp.status}). Tekrar deneyin veya elle girin. ${errBody.includes("429") ? "(Kota sınırı)" : ""}`
+            };
+          }
+
+          const json = await resp.json();
+          const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+          const match = rawText.match(/\{[\s\S]*\}/);
+          const parsed = JSON.parse(match ? match[0] : rawText);
+
+          const cleanObis = String(parsed.obisSeen || "").replace(/[^0-9.]/g, "");
+          const obisMismatch = Boolean(
+            cleanObis &&
+            cleanObis !== step.obis &&
+            ["1.8.0", "1.8.1", "1.8.2", "1.8.3", "5.8.0", "8.8.0", "1.6.0"].includes(cleanObis)
+          );
+          const cleanVal = parsed.value !== undefined && parsed.value !== null
+            ? String(parsed.value).replace(/[^0-9.,-]/g, "")
+            : "";
+
+          return {
+            value: cleanVal,
+            obisSeen: cleanObis,
+            obisMismatch,
+            readable: Boolean(parsed.readable && cleanVal.trim() !== ""),
+            confidence: Number(parsed.confidence ?? 0.5),
+            reason: String(parsed.reason || "")
+          };
+        } catch (err) {
+          return {
+            readable: false, value: "", confidence: 0,
+            reason: `Okuma çözümlenemedi: ${err.message || "Bağlantı kesildi"}`
+          };
+        }
+      }
+
+      function openScanConfirmPanel(dataUrl, manualMode = false, localWarn = "") {
+        $("#scanBottomBar").style.display = "none";
+        $("#scanFinishPanel").classList.remove("open");
+        $("#scanConfirmPanel").classList.add("open");
+        renderConfirmPanelContent(dataUrl, { loading: false, manualMode, localWarn });
+      }
+
+      function renderConfirmPanelContent(dataUrl, opts = {}) {
+        const st = STEPS[scanStepIndex];
+        const draft = state.draftMeter;
+        if (!st || !draft) return;
+
+        const existingVal = draft.values[st.key] || "";
+        const ai = opts.ai || null;
+        let prefill = existingVal;
+        if (ai && ai.value !== "") prefill = formatTrDisplay(ai.value, st.isDemand).replace("—", "");
+        else if (existingVal !== "") prefill = formatTrDisplay(existingVal, st.isDemand).replace("—", "");
+
+        let statusBanner = "";
+        let shouldAutoFocus = false;
+
+        if (opts.loading) {
+          statusBanner = `
+            <div class="alert alert-info" style="align-items:center;">
+              <div class="spinner"></div>
+              <div><strong>Gemini AI okuyor...</strong><div class="text-xs">Rakam ve parlama kontrolü yapılıyor (${esc(activeModelName())})</div></div>
+            </div>
+          `;
+        } else if (ai) {
+          if (ai.obisMismatch) {
+            statusBanner = `
+              <div class="alert alert-danger">
+                <div>
+                  <strong>Yanlış Ekran Uyarısı!</strong>
+                  <div class="text-xs">Ekranda <b>${esc(ai.obisSeen)}</b> algılandı; şu an <b>${st.label} (${st.obis})</b> bekleniyor. Doğru satıra geçip tekrar çekin.</div>
+                </div>
+              </div>
+            `;
+          } else if (!ai.readable || ai.confidence < 0.72) {
+            statusBanner = `
+              <div class="alert alert-warn">
+                <div>
+                  <strong>Tekrar Okutulması Önerilir</strong>
+                  <div class="text-xs">${esc(ai.reason || "Parlama, bulanıklık veya düşük güven algılandı.")}</div>
+                </div>
+              </div>
+            `;
+          } else {
+            shouldAutoFocus = true;
+            statusBanner = `
+              <div class="alert alert-success">
+                <div>
+                  <strong>Okuma Başarılı ✓</strong> ${ai.obisSeen ? `<span class="badge badge-success">OBIS ${esc(ai.obisSeen)}</span>` : ""}
+                  <div class="text-xs">Değeri fotoğraftan kontrol edip onaylayın. (Güven: %${Math.round(ai.confidence * 100)})</div>
+                </div>
+              </div>
+            `;
+          }
+        } else {
+          shouldAutoFocus = !opts.localWarn;
+          if (opts.localWarn) {
+            statusBanner += `<div class="alert alert-warn"><div><strong>Görüntü Kalitesi Uyarısı</strong><div class="text-xs">${esc(opts.localWarn)}</div></div></div>`;
+          }
+          if (!opts.manualMode && dataUrl) {
+            statusBanner += `
+              <div class="alert alert-info">
+                <div>
+                  <strong>${!navigator.onLine ? "Çevrimdışı Mod" : "Manuel Onay"}</strong>
+                  <div class="text-xs">${!navigator.onLine ? "Fotoğraf kaydedildi. Değeri şimdi girebilir veya 'Sonra AI ile Oku' diyerek geçebilirsiniz." : "Fotoğraf kaydedildi. API/Proxy olmadan değeri aşağıya hızlıca yazıp ilerleyin."}</div>
+                </div>
+              </div>
+            `;
+          }
+        }
+
+        const photoBlock = dataUrl ? `<div class="crop-preview-box"><img src="${dataUrl}" alt="${st.label} fotoğrafı" /></div>` : "";
+
+        let tCompareHtml = "";
+        if (st.key === "T") {
+          const check = computeSumCheck({ ...draft.values, T: prefill });
+          if (check.hasAllTri) {
+            tCompareHtml = `<div id="liveTCompare" class="hint" style="text-align:center;font-weight:700;color:${check.isMismatch ? "var(--warn)" : "var(--success)"}">
+              T1 + T2 + T3 = ${formatSumTr(check.sumTri)} ${check.diff !== null ? (check.isMismatch ? ` (Fark: ${formatSumTr(check.diff)} — Kontrol edin!)` : " ✓ Eşleşiyor") : ""}
+            </div>`;
+          }
+        }
+
+        $("#scanConfirmContent").innerHTML = `
+          <div style="max-width:460px;margin:0 auto;">
+            ${photoBlock}
+            ${statusBanner}
+            <div class="field">
+              <label for="stepValueInput">${st.label} — ${st.desc} (${st.unit})</label>
+              <input type="text" id="stepValueInput" inputmode="decimal" class="input input-big" placeholder="Örn: ${st.isDemand ? "000,256" : "19319,646"}" value="${esc(prefill)}" autocomplete="off" />
+              ${tCompareHtml}
+            </div>
+            <div class="btn-row mt-3">
+              <button class="btn btn-primary btn-lg" id="confirmStepBtn" type="button" ${opts.loading ? "disabled" : ""}>Onayla ve İlerle →</button>
+            </div>
+            <div class="btn-row mt-2">
+              <button class="btn btn-soft" id="retakeStepBtn" type="button">Tekrar Çek</button>
+              ${(dataUrl && !navigator.onLine) || (dataUrl && !ai && hasAiConfigured())
+                ? `<button class="btn btn-warn" id="queueStepBtn" type="button">Sonra AI ile Oku</button>`
+                : (st.key === "RI" || st.key === "RC" ? `<button class="btn btn-soft" id="zeroStepBtn" type="button">0 Yaz ve Geç</button>` : "")}
+            </div>
+          </div>
+        `;
+
+        const inp = $("#stepValueInput");
+        if (!opts.loading && inp) {
+          if (shouldAutoFocus) setTimeout(() => inp.focus(), 60);
+          if (st.key === "T") {
+            inp.addEventListener("input", () => {
+              const live = $("#liveTCompare");
+              if (!live) return;
+              const check = computeSumCheck({ ...draft.values, T: inp.value });
+              if (check.hasAllTri) {
+                live.style.color = check.isMismatch ? "var(--warn)" : "var(--success)";
+                live.textContent = `T1 + T2 + T3 = ${formatSumTr(check.sumTri)}` + (check.diff !== null ? (check.isMismatch ? ` (Fark: ${formatSumTr(check.diff)} — Kontrol edin!)` : " ✓ Eşleşiyor") : "");
+              }
+            });
+          }
+          inp.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              $("#confirmStepBtn").click();
+            }
+          });
+        }
+
+        $("#confirmStepBtn")?.addEventListener("click", async () => {
+          const valRaw = $("#stepValueInput").value.trim();
+          const norm = normalizeInputString(valRaw, !!st.isDemand);
+          if (valRaw !== "" && norm === "") {
+            toast("Lütfen geçerli bir sayı girin.", "warn");
+            return;
+          }
+          if (valRaw === "") {
+            const ok = await askConfirm("Boş Geçilsin mi?", `${st.label} değeri boş bırakılacak. Yine de ilerlemek istiyor musunuz?`, { okText: "Boş Geç", tone: "primary" });
+            if (!ok) return;
+          }
+          commitStepValue(norm, false);
+        });
+
+        $("#retakeStepBtn")?.addEventListener("click", () => {
+          hideScanPanels();
+          startCameraStream();
+        });
+        $("#queueStepBtn")?.addEventListener("click", () => commitStepValue("", true));
+        $("#zeroStepBtn")?.addEventListener("click", () => commitStepValue("0", false));
+      }
+
+      function commitStepValue(normVal, isAiQueued = false) {
+        const draft = state.draftMeter;
+        const st = STEPS[scanStepIndex];
+        if (!draft || !st) return;
+
+        draft.values[st.key] = normVal;
+        if (isAiQueued) draft.aiPending[st.key] = true;
+        else delete draft.aiPending[st.key];
+        saveState();
+
+        scanStepIndex++;
+        if (scanStepIndex >= STEPS.length) openScanFinishPanel();
+        else {
+          hideScanPanels();
+          renderScanHeader();
+          startCameraStream();
+        }
+      }
+
+      function openScanFinishPanel() {
+        const draft = state.draftMeter;
+        if (!draft) return;
+        $("#scanBottomBar").style.display = "none";
+        $("#scanConfirmPanel").classList.remove("open");
+        $("#scanFinishPanel").classList.add("open");
+        renderScanHeader();
+
+        const check = computeSumCheck(draft.values);
+        const rows = STEPS.map((st) => {
+          const v = draft.values[st.key];
+          const pend = draft.aiPending && draft.aiPending[st.key];
+          return `
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-bottom:1px solid var(--border);font-size:14px;">
+              <strong>${st.label} <span class="text-xs muted">(${st.obis})</span></strong>
+              <span class="mono" style="font-weight:800;color:${pend ? "var(--warn)" : "var(--text)"}">
+                ${pend ? "⏳ AI Bekliyor" : (v !== "" ? formatTrDisplay(v, st.isDemand) : "—")}
+              </span>
+            </div>
+          `;
+        }).join("");
+
+        $("#scanFinishContent").innerHTML = `
+          <div style="max-width:460px;margin:0 auto;">
+            <div class="card">
+              <h3 style="margin:0 0 6px;font-size:18px;">Trafo / Sayaç Adı Girin</h3>
+              <p class="text-xs muted" style="margin:0 0 12px;">
+                Varsayılan olarak sıra numarası doldurulmuştur. Değiştirmek istemiyorsanız doğrudan <strong>Kaydet</strong>'e basın.
+              </p>
+              <div class="field">
+                <label for="finishMeterName">Trafo / Sayaç Adı (Sıra #${draft.slotNo})</label>
+                <input type="text" id="finishMeterName" class="input" style="font-size:18px;font-weight:800;" value="${esc(draft.defaultName)}" />
+              </div>
+
+              ${check.isMismatch
+                ? `<div class="alert alert-warn"><div><strong>Toplam Farkı Algılandı!</strong><div class="text-xs">T1+T2+T3 = <b>${formatSumTr(check.sumTri)}</b> iken T = <b>${formatSumTr(check.tVal)}</b> (Fark: ${formatSumTr(check.diff)}). Yukarıdaki sekmelerden düzeltebilirsiniz.</div></div></div>`
+                : (check.hasAllTri && check.tVal !== null
+                  ? `<div class="alert alert-success"><div><strong>Kontrol Tamam ✓</strong> T1+T2+T3 = <b>${formatSumTr(check.sumTri)}</b></div></div>`
+                  : "")}
+
+              <div style="border:1px solid var(--border);border-radius:11px;overflow:hidden;margin-bottom:14px;">
+                ${rows}
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 10px;background:var(--primary-soft);font-size:14px;">
+                  <strong>Toplam (T1+T2+T3)</strong>
+                  <span class="mono" style="font-weight:800;">${check.sumTri !== null ? formatSumTr(check.sumTri) : "—"}</span>
+                </div>
+              </div>
+
+              <button class="btn btn-primary btn-lg btn-block" id="saveDraftMeterBtn" type="button">Kaydet ve Listeye Ekle</button>
+              <button class="btn btn-soft btn-block mt-2" id="backToStepBtn" type="button">Bir Adıma Geri Dön</button>
+            </div>
+          </div>
+        `;
+
+        $("#saveDraftMeterBtn").addEventListener("click", () => {
+          const customName = $("#finishMeterName").value.trim() || draft.defaultName;
+          const day = getDayById(draft.dayId);
+          if (!day) {
+            toast("Hedef gün bulunamadı.", "danger");
+            return;
+          }
+          day.meters.push({
+            id: draft.meterId,
+            slotNo: draft.slotNo,
+            name: customName,
+            date: draft.date || day.date,
+            readAt: Date.now(),
+            values: { ...draft.values },
+            photoIds: { ...draft.photoIds },
+            aiPending: { ...draft.aiPending }
+          });
+          state.draftMeter = null;
+          saveState();
+          beepFeedback("ok");
+          toast(`"${customName}" listeye eklendi ✓`, "success");
+          closeScanner();
+        });
+
+        $("#backToStepBtn").addEventListener("click", () => {
+          scanStepIndex = 0;
+          hideScanPanels();
+          renderScanHeader();
+          startCameraStream();
+        });
+      }
+
+      async function processAllPendingAi(day) {
+        if (!navigator.onLine || !hasAiConfigured()) {
+          toast("İnternet ve API/Proxy ayarı gerekiyor.", "warn");
+          return;
+        }
+        const btn = $("#processPendingAiBtn");
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = "Okunuyor...";
+        }
+        let done = 0;
+        let failed = 0;
+        toast("Bekleyen fotoğraflar Gemini AI ile okunuyor...");
+        for (const m of day.meters) {
+          for (const st of STEPS) {
+            if (m.aiPending && m.aiPending[st.key] && m.photoIds && m.photoIds[st.key]) {
+              const dataUrl = await getPhoto(m.photoIds[st.key]);
+              if (!dataUrl) { failed++; continue; }
+              const res = await readMeterPhotoWithGemini(dataUrl, st);
+              if (res && res.readable && res.value !== "") {
+                m.values[st.key] = normalizeInputString(res.value, !!st.isDemand);
+                delete m.aiPending[st.key];
+                done++;
+              } else {
+                failed++;
+              }
+            }
+          }
+        }
+        saveState();
+        renderCurrentScreen();
+        toast(`AI tamamlandı: ${done} okundu${failed ? `, ${failed} başarısız` : ""}.`, done > 0 ? "success" : "warn");
+      }
+
+      /* ===========================================================
+         MODALS: MANUAL ADD, EDIT (with photo inspector), EXPORT
+      =========================================================== */
+      function openModal(title, bodyHtml, footHtml) {
+        $("#modalTitle").textContent = title;
+        $("#modalBody").innerHTML = bodyHtml;
+        $("#modalFoot").innerHTML = footHtml;
+        $("#modalBackdrop").classList.add("open");
+        document.body.style.overflow = "hidden";
+      }
+
+      function closeModal() {
+        $("#modalBackdrop").classList.remove("open");
+        document.body.style.overflow = "";
+      }
+
+      function openManualMeterModal(dayId) {
+        const day = getDayById(dayId);
+        if (!day) return;
+        const slotNo = getNextSlotNo(day);
+        const defName = `TRAFO ${slotNo}`;
+
+        const rows = STEPS.map((st) => `
+          <div class="edit-row">
+            <div class="edit-row-lbl">${st.label}</div>
+            <input type="text" inputmode="decimal" class="input mono" data-man-key="${st.key}" placeholder="${st.isDemand ? "000,256" : "0,000"}" />
+            <span class="text-xs muted">${st.unit}</span>
+          </div>
+        `).join("");
+
+        openModal(
+          `Elle Sayaç Ekle (#${slotNo})`,
+          `
+            <div class="field"><label for="manName">Trafo / Sayaç Adı</label><input type="text" id="manName" class="input" value="${esc(defName)}" style="font-weight:700;" /></div>
+            <div class="field"><label for="manDate">Tarih</label><input type="date" id="manDate" class="input mono" value="${day.date}" /></div>
+            ${rows}
+            <div id="manSumCheck" class="text-xs muted mt-2" style="font-weight:700;"></div>
+          `,
+          `
+            <button class="btn btn-soft" id="manCancelBtn" type="button" style="flex:1">İptal</button>
+            <button class="btn btn-primary" id="manSaveBtn" type="button" style="flex:2">Kaydet</button>
+          `
+        );
+
+        const updateSum = () => {
+          const vals = {};
+          STEPS.forEach((st) => { vals[st.key] = $(`[data-man-key="${st.key}"]`).value; });
+          const c = computeSumCheck(vals);
+          const el = $("#manSumCheck");
+          if (c.hasAllTri) {
+            el.style.color = c.isMismatch ? "var(--warn)" : "var(--success)";
+            el.textContent = `T1+T2+T3 = ${formatSumTr(c.sumTri)}` + (c.diff !== null ? (c.isMismatch ? ` • Fark: ${formatSumTr(c.diff)}` : " ✓ T ile eşleşiyor") : "");
+          } else el.textContent = "";
+        };
+        $$("[data-man-key]").forEach((i) => i.addEventListener("input", updateSum));
+        $("#manCancelBtn").addEventListener("click", closeModal);
+        $("#manSaveBtn").addEventListener("click", () => {
+          const name = $("#manName").value.trim() || defName;
+          const date = $("#manDate").value || day.date;
+          const values = {};
+          for (const st of STEPS) {
+            const raw = $(`[data-man-key="${st.key}"]`).value.trim();
+            const norm = normalizeInputString(raw, !!st.isDemand);
+            if (raw !== "" && norm === "") {
+              toast(`${st.label} için geçerli sayı girin.`, "warn");
+              return;
+            }
+            values[st.key] = norm;
+          }
+          day.meters.push({ id: uid("m"), slotNo, name, date, readAt: Date.now(), values, photoIds: {}, aiPending: {} });
+          saveState();
+          closeModal();
+          toast(`"${name}" eklendi ✓`, "success");
+          renderCurrentScreen();
+        });
+      }
+
+      function openEditMeterModal(dayId, meterId) {
+        const day = getDayById(dayId);
+        if (!day) return;
+        const m = day.meters.find((x) => x.id === meterId);
+        if (!m) return;
+
+        const rows = STEPS.map((st) => {
+          const hasPhoto = Boolean(m.photoIds && m.photoIds[st.key] && !day.photosPurged);
+          const displayVal = m.values[st.key] !== "" && m.values[st.key] !== undefined
+            ? formatTrDisplay(m.values[st.key], st.isDemand).replace("—", "")
+            : "";
+          return `
+            <div class="edit-row">
+              <div class="edit-row-lbl">${st.label}</div>
+              <input type="text" inputmode="decimal" class="input mono" data-edit-key="${st.key}" value="${esc(displayVal)}" />
+              ${hasPhoto
+                ? `<button type="button" class="btn btn-xs btn-soft" data-view-photo="${st.key}" title="Fotoğrafı gör">📷</button>`
+                : `<span class="text-xs muted" style="width:32px;text-align:center;">—</span>`}
+            </div>
+          `;
+        }).join("");
+
+        openModal(
+          `Düzenle — ${m.name}`,
+          `
+            <div id="editPhotoBox" style="display:none;"></div>
+            <div class="field"><label for="editName">Trafo / Sayaç Adı (Sıra #${m.slotNo || "?"})</label><input type="text" id="editName" class="input" value="${esc(m.name)}" style="font-weight:700;" /></div>
+            <div class="field"><label for="editDate">Tarih</label><input type="date" id="editDate" class="input mono" value="${m.date || day.date}" /></div>
+            ${rows}
+            <div id="editSumCheck" class="text-sm mt-2" style="font-weight:700;"></div>
+          `,
+          `
+            <button class="btn btn-soft" id="editCancelBtn" type="button" style="flex:1">İptal</button>
+            <button class="btn btn-primary" id="editSaveBtn" type="button" style="flex:2">Değişiklikleri Kaydet</button>
+          `
+        );
+
+        const updateSum = () => {
+          const vals = {};
+          STEPS.forEach((st) => { vals[st.key] = $(`[data-edit-key="${st.key}"]`).value; });
+          const c = computeSumCheck(vals);
+          const el = $("#editSumCheck");
+          if (c.hasAllTri) {
+            el.style.color = c.isMismatch ? "var(--warn)" : "var(--success)";
+            el.textContent = `Toplam (T1+T2+T3) = ${formatSumTr(c.sumTri)}` + (c.diff !== null ? (c.isMismatch ? ` • T ile fark: ${formatSumTr(c.diff)}` : " ✓ Eşleşiyor") : "");
+          } else el.textContent = "";
+        };
+        updateSum();
+        $$("[data-edit-key]").forEach((i) => i.addEventListener("input", updateSum));
+
+        $$("[data-view-photo]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const stKey = btn.dataset.viewPhoto;
+            const dataUrl = await getPhoto(m.photoIds[stKey]);
+            const box = $("#editPhotoBox");
+            if (!dataUrl) {
+              box.style.display = "block";
+              box.innerHTML = `<div class="alert alert-warn">Fotoğraf bulunamadı (24 saat dolmuş olabilir).</div>`;
+              return;
+            }
+            box.style.display = "block";
+            box.innerHTML = `
+              <div class="photo-inspect">
+                <div style="display:flex;justify-content:space-between;align-items:center;color:#fff;font-size:12px;margin-bottom:6px;">
+                  <strong>${stKey} Fotoğrafı</strong>
+                  <button type="button" class="btn btn-xs btn-soft" id="hideInspBtn" style="color:#fff;background:rgba(255,255,255,0.18);border:none;">Gizle</button>
+                </div>
+                <img src="${dataUrl}" alt="${stKey}" id="inspImg" />
+                <div style="display:flex;gap:8px;align-items:center;margin-top:8px;justify-content:center;flex-wrap:wrap;">
+                  <label class="text-xs" style="color:#ddd;">Parlaklık <input type="range" id="inspBright" min="60" max="180" value="100" style="width:90px;vertical-align:middle;" /></label>
+                  ${navigator.onLine && hasAiConfigured() ? `<button type="button" class="btn btn-xs btn-primary" id="reAiBtn">AI ile Tekrar Oku</button>` : ""}
+                </div>
+              </div>
+            `;
+            $("#hideInspBtn").addEventListener("click", () => { box.style.display = "none"; });
+            $("#inspBright").addEventListener("input", (e) => {
+              $("#inspImg").style.filter = `brightness(${e.target.value}%) contrast(115%)`;
+            });
+            $("#reAiBtn")?.addEventListener("click", async (e) => {
+              const rBtn = e.currentTarget;
+              rBtn.disabled = true;
+              rBtn.textContent = "Okunuyor...";
+              const st = STEPS.find((x) => x.key === stKey);
+              const res = await readMeterPhotoWithGemini(dataUrl, st);
+              rBtn.disabled = false;
+              rBtn.textContent = "AI ile Tekrar Oku";
+              if (res && res.value !== "") {
+                $(`[data-edit-key="${stKey}"]`).value = formatTrDisplay(res.value, st.isDemand).replace("—", "");
+                updateSum();
+                toast(`${stKey}: ${res.value} okundu ✓`, res.readable ? "success" : "warn");
+              } else toast(res?.reason || "Okunamadı", "warn");
+            });
+          });
+        });
+
+        $("#editCancelBtn").addEventListener("click", closeModal);
+        $("#editSaveBtn").addEventListener("click", () => {
+          const newName = $("#editName").value.trim() || m.name;
+          const newDate = $("#editDate").value || day.date;
+          for (const st of STEPS) {
+            const raw = $(`[data-edit-key="${st.key}"]`).value.trim();
+            const norm = normalizeInputString(raw, !!st.isDemand);
+            if (raw !== "" && norm === "") {
+              toast(`${st.label} için geçerli sayı girin.`, "warn");
+              return;
+            }
+            m.values[st.key] = norm;
+            if (norm !== "" && m.aiPending && m.aiPending[st.key]) delete m.aiPending[st.key];
+          }
+          m.name = newName;
+          m.date = newDate;
+          saveState();
+          closeModal();
+          toast("Değişiklikler kaydedildi ✓", "success");
+          renderCurrentScreen();
+        });
+      }
+
+      /* ===========================================================
+         TRAFO.xlsx A4 (2x3 = 6 METERS/PAGE) PREVIEW & EXPORT
+      =========================================================== */
+      function buildA4PagesHtml(day) {
+        const meters = day.meters || [];
+        const chunks = [];
+        for (let i = 0; i < meters.length; i += 6) chunks.push(meters.slice(i, i + 6));
+
+        const renderCard = (m) => {
+          if (!m) return "";
+          const check = computeSumCheck(m.values);
+          const rows = STEPS.map((st) => `
+            <tr>
+              <td class="excel-lbl">${st.label}</td>
+              <td class="excel-val">${esc(formatTrDisplay(m.values[st.key], st.isDemand).replace("—", ""))}</td>
+            </tr>
+          `).join("");
+          return `
+            <table class="excel-table">
+              <tr>
+                <th class="excel-head-name">${esc(String(m.name || "").toLocaleUpperCase("tr-TR"))}</th>
+                <th class="excel-head-date">${esc(formatDateTR(m.date || day.date))}</th>
+              </tr>
+              ${rows}
+              <tr>
+                <td class="excel-total-lbl">Toplam</td>
+                <td class="excel-total-val ${check.isMismatch ? "mismatch" : ""}">${check.sumTri !== null ? esc(formatSumTr(check.sumTri)) : ""}</td>
+              </tr>
+            </table>
+          `;
+        };
+
+        return chunks.map((chunk, pIdx) => {
+          const leftCards = [chunk[0], chunk[1], chunk[2]].filter(Boolean).map(renderCard).join("");
+          const rightCards = [chunk[3], chunk[4], chunk[5]].filter(Boolean).map(renderCard).join("");
+          return `
+            <div class="a4-sheet">
+              <div class="a4-page-meta">
+                <span>Sayaç Okuyucu • ${formatDateTR(day.date)}</span>
+                <span>Sayfa ${pIdx + 1} / ${chunks.length}</span>
+              </div>
+              <div class="a4-two-col">
+                <div class="a4-col">${leftCards}</div>
+                <div class="a4-col">${rightCards}</div>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function openExportModal(dayId) {
+        const day = getDayById(dayId);
+        if (!day || day.meters.length === 0) {
+          toast("Dışa aktarılacak sayaç verisi yok.", "warn");
+          return;
+        }
+        const pagesHtml = buildA4PagesHtml(day);
+        const totalPages = Math.ceil(day.meters.length / 6);
+
+        openModal(
+          `A4 Önizleme & Dışa Aktar (${formatDateTR(day.date)})`,
+          `
+            <div class="alert alert-success" style="margin-bottom:10px;font-size:12.5px;">
+              <div><strong>Excel Düzeni Hazır:</strong> ${day.meters.length} sayaç • ${totalPages} adet A4 sayfa (her sayfada 2 sütun × 3 sayaç = 6 sayaç). Her kartın altında <b>=SUM(T1:T3)</b> toplam hücresi yer alır.</div>
+            </div>
+            <div class="a4-preview-wrap">${pagesHtml}</div>
+          `,
+          `
+            <button class="btn btn-primary" id="dlExcelBtn" type="button" style="flex:1.4">Excel (.xls) İndir</button>
+            <button class="btn btn-soft" id="printPdfBtn" type="button" style="flex:1.2">Yazdır / PDF</button>
+            <button class="btn btn-soft" id="dlCsvBtn" type="button" style="flex:0.8">CSV</button>
+          `
+        );
+
+        $("#dlExcelBtn").addEventListener("click", () => downloadExcelXLS(day));
+        $("#printPdfBtn").addEventListener("click", () => {
+          $("#printArea").innerHTML = pagesHtml;
+          setTimeout(() => window.print(), 120);
+        });
+        $("#dlCsvBtn").addEventListener("click", () => downloadCsv(day));
+      }
+
+      function downloadExcelXLS(day) {
+        const meters = day.meters || [];
+        const chunks = [];
+        for (let i = 0; i < meters.length; i += 6) chunks.push(meters.slice(i, i + 6));
+
+        const BLOCK_ROWS = 9;
+        const PAGE_ROWS = 30;
+        let rowsXml = "";
+        const rowBreaks = [];
+
+        const makeCellXml = (val, styleId, type = "String", formula = null) => {
+          if (formula) return `<Cell ss:StyleID="${styleId}" ss:Formula="${xmlEsc(formula)}"><Data ss:Type="Number">${val ?? 0}</Data></Cell>`;
+          if (type === "Number") return `<Cell ss:StyleID="${styleId}"><Data ss:Type="Number">${val}</Data></Cell>`;
+          return `<Cell ss:StyleID="${styleId}"><Data ss:Type="String">${xmlEsc(val)}</Data></Cell>`;
+        };
+
+        const renderBlockRow = (m, inner) => {
+          if (!m) return `<Cell ss:StyleID="Empty"/><Cell ss:StyleID="Empty"/>`;
+          if (inner === 0) {
+            return makeCellXml(String(m.name || "").toLocaleUpperCase("tr-TR"), "HdrName") +
+                   makeCellXml(formatDateTR(m.date || day.date), "HdrDate");
+          }
+          if (inner >= 1 && inner <= 7) {
+            const st = STEPS[inner - 1];
+            const num = parseNum(m.values[st.key]);
+            return makeCellXml(st.label, "YellowLbl") +
+              (Number.isFinite(num)
+                ? makeCellXml(round3(num), st.isDemand ? "YellowDemand" : "YellowNum", "Number")
+                : makeCellXml("", "YellowLbl"));
+          }
+          const check = computeSumCheck(m.values);
+          return makeCellXml("Toplam", "TotLbl") +
+                 makeCellXml(check.sumTri !== null ? check.sumTri : 0, check.isMismatch ? "TotWarn" : "TotVal", "Number", "=SUM(R[-7]C:R[-5]C)");
+        };
+
+        chunks.forEach((chunk, pIdx) => {
+          if (pIdx > 0) rowBreaks.push(pIdx * PAGE_ROWS);
+          for (let r = 0; r < 3; r++) {
+            const left = chunk[r] || null;
+            const right = chunk[r + 3] || null;
+            for (let inner = 0; inner < BLOCK_ROWS; inner++) {
+              const rowH = inner === 0 ? 28 : 20;
+              rowsXml += `<Row ss:AutoFitHeight="0" ss:Height="${rowH}"><Cell ss:StyleID="Empty"/>${renderBlockRow(left, inner)}<Cell ss:StyleID="Empty"/>${renderBlockRow(right, inner)}</Row>`;
+            }
+            rowsXml += `<Row ss:AutoFitHeight="0" ss:Height="12"><Cell ss:StyleID="Empty"/></Row>`;
+          }
+        });
+
+        const totalRows = chunks.length * PAGE_ROWS;
+        const rowBreaksXml = rowBreaks.length > 0
+          ? `<RowBreaks>${rowBreaks.map((rb) => `<RowBreak><Row>${rb}</Row></RowBreak>`).join("")}</RowBreaks>`
+          : "";
+
+        const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:o="urn:schemas-microsoft-com:office:office"
+ xmlns:x="urn:schemas-microsoft-com:office:excel"
+ xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+ <Styles>
+  <Style ss:ID="Default" ss:Name="Normal"><Font ss:FontName="Calibri" ss:Size="11"/></Style>
+  <Style ss:ID="Empty"><Font ss:FontName="Calibri" ss:Size="11"/></Style>
+  <Style ss:ID="HdrName"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/></Borders><Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1" ss:Color="#000000"/><Interior ss:Color="#82B366" ss:Pattern="Solid"/></Style>
+  <Style ss:ID="HdrDate"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/></Borders><Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1" ss:Color="#000000"/><Interior ss:Color="#82B366" ss:Pattern="Solid"/></Style>
+  <Style ss:ID="YellowLbl"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/></Borders><Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1" ss:Color="#000000"/><Interior ss:Color="#FFF200" ss:Pattern="Solid"/></Style>
+  <Style ss:ID="YellowNum"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/></Borders><Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1" ss:Color="#000000"/><Interior ss:Color="#FFF200" ss:Pattern="Solid"/><NumberFormat ss:Format="0.000"/></Style>
+  <Style ss:ID="YellowDemand"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/></Borders><Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1" ss:Color="#000000"/><Interior ss:Color="#FFF200" ss:Pattern="Solid"/><NumberFormat ss:Format="000.000"/></Style>
+  <Style ss:ID="TotLbl"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/></Borders><Font ss:FontName="Calibri" ss:Size="10" ss:Bold="1" ss:Color="#333333"/><Interior ss:Color="#F3F4F6" ss:Pattern="Solid"/></Style>
+  <Style ss:ID="TotVal"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/></Borders><Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1" ss:Color="#000000"/><Interior ss:Color="#FFFFFF" ss:Pattern="Solid"/><NumberFormat ss:Format="0.000"/></Style>
+  <Style ss:ID="TotWarn"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/></Borders><Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1" ss:Color="#92400E"/><Interior ss:Color="#FDE68A" ss:Pattern="Solid"/><NumberFormat ss:Format="0.000"/></Style>
+ </Styles>
+ <Worksheet ss:Name="TRAFO">
+  <Table ss:ExpandedColumnCount="6" ss:ExpandedRowCount="${totalRows}" x:FullColumns="1" x:FullRows="1">
+   <Column ss:Width="12"/><Column ss:Width="105"/><Column ss:Width="105"/><Column ss:Width="28"/><Column ss:Width="105"/><Column ss:Width="105"/>
+   ${rowsXml}
+  </Table>
+  <WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel">
+   <PageSetup>
+    <Layout x:Orientation="Portrait" x:CenterHorizontal="1"/>
+    <PageMargins x:Bottom="0.4" x:Left="0.3" x:Right="0.3" x:Top="0.4"/>
+   </PageSetup>
+   <FitToPage/>
+   <Print><FitWidth>1</FitWidth><FitHeight>0</FitHeight><PaperSizeIndex>9</PaperSizeIndex></Print>
+   <Selected/>
+  </WorksheetOptions>
+  <PageBreaks xmlns="urn:schemas-microsoft-com:office:excel">${rowBreaksXml}</PageBreaks>
+ </Worksheet>
+</Workbook>`;
+
+        triggerDownload(new Blob([xml], { type: "application/vnd.ms-excel;charset=utf-8" }), `TRAFO_${day.date}.xls`);
+        toast("Excel (.xls) dosyası indirildi ✓", "success");
+      }
+
+      function downloadCsv(day) {
+        const header = ["Sira", "Trafo Adi", "Tarih", "T1", "T2", "T3", "T", "RI", "RC", "p", "Toplam (T1+T2+T3)"].join(";");
+        const lines = day.meters.map((m, idx) => {
+          const c = computeSumCheck(m.values);
+          return [
+            m.slotNo || idx + 1,
+            `"${String(m.name || "").replace(/"/g, '""')}"`,
+            formatDateTR(m.date || day.date),
+            ...STEPS.map((st) => formatTrDisplay(m.values[st.key], st.isDemand).replace("—", "")),
+            c.sumTri !== null ? formatSumTr(c.sumTri) : ""
+          ].join(";");
+        });
+        triggerDownload(new Blob(["\uFEFF" + [header, ...lines].join("\r\n")], { type: "text/csv;charset=utf-8" }), `TRAFO_${day.date}.csv`);
+        toast("CSV indirildi ✓", "success");
+      }
+
+      function triggerDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 500);
+      }
+
+      /* ===========================================================
+         BACKUP / RESTORE / SAMPLE DATA
+      =========================================================== */
+      function exportJsonBackup() {
+        const payload = {
+          app: "SayacOkuyucu",
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          data: {
+            settings: { ...state.settings, apiKey: "" },
+            activeDayId: state.activeDayId,
+            days: state.days
+          }
+        };
+        triggerDownload(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }), `sayac_okuyucu_yedek_${todayISO()}.json`);
+        toast("JSON yedek indirildi (API anahtarı hariç).", "success");
+      }
+
+      function handleJsonRestore(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            const data = parsed.data || parsed;
+            if (!Array.isArray(data.days)) throw new Error("Geçersiz yedek dosyası.");
+            const ok = await askConfirm(
+              "Yedekten Yükle",
+              `${data.days.length} günlük yedek mevcut verilerle birleştirilsin mi?`,
+              { okText: "Yükle", tone: "primary" }
+            );
+            if (!ok) return;
+
+            const existingIds = new Set(state.days.map((d) => d.id));
+            let added = 0;
+            data.days.forEach((d) => {
+              if (!d || !d.id || existingIds.has(d.id)) return;
+              // Prevent two simultaneous active days
+              if (d.status === "active" && state.activeDayId) {
+                d.status = "ended";
+                d.endedAt = d.endedAt || Date.now();
+              } else if (d.status === "active" && !state.activeDayId) {
+                state.activeDayId = d.id;
+              }
+              state.days.push(d);
+              added++;
+            });
+            saveState();
+            toast(`Yedek yüklendi: ${added} gün eklendi ✓`, "success");
+            renderCurrentScreen();
+          } catch (err) {
+            toast(`Yedek yüklenemedi: ${err.message}`, "danger");
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      function loadSampleDay() {
+        const dIso = todayISO();
+        const sample = {
+          id: uid("sample"),
+          date: dIso,
+          status: "ended",
+          startedAt: Date.now() - 3600000 * 3,
+          endedAt: Date.now() - 3600000,
+          photosPurged: true,
+          isSample: true,
+          meters: [
+            { id: uid("m"), slotNo: 1, name: "TRAFO 1", date: dIso, readAt: Date.now() - 7200000, values: { T1: "4881.909", T2: "2715.821", T3: "1980.207", T: "9577.937", RI: "151.958", RC: "409.731", p: "000.348" }, photoIds: {}, aiPending: {} },
+            { id: uid("m"), slotNo: 2, name: "TRAFO 2", date: dIso, readAt: Date.now() - 6800000, values: { T1: "6015.611", T2: "3466.891", T3: "2048.14", T: "11530.642", RI: "269.918", RC: "536.557", p: "000.432" }, photoIds: {}, aiPending: {} },
+            { id: uid("m"), slotNo: 3, name: "TRAFO 3", date: dIso, readAt: Date.now() - 6400000, values: { T1: "239.478", T2: "136.215", T3: "158.428", T: "534.121", RI: "99.547", RC: "129.636", p: "000.028" }, photoIds: {}, aiPending: {} },
+            { id: uid("m"), slotNo: 4, name: "ORTAK MAHAL TÜNEL", date: dIso, readAt: Date.now() - 5900000, values: { T1: "1564.226", T2: "3664.995", T3: "12827.845", T: "18057.066", RI: "0", RC: "0", p: "018.056" }, photoIds: {}, aiPending: {} },
+            { id: uid("m"), slotNo: 5, name: "REEDER", date: dIso, readAt: Date.now() - 5400000, values: { T1: "2154.206", T2: "1012.812", T3: "531.137", T: "3698.155", RI: "579.061", RC: "183.69", p: "000.172" }, photoIds: {}, aiPending: {} },
+            { id: uid("m"), slotNo: 6, name: "TRAFO 6", date: dIso, readAt: Date.now() - 5000000, values: { T1: "4076.927", T2: "2259.724", T3: "1654.044", T: "7990.695", RI: "111.455", RC: "371.793", p: "000.256" }, photoIds: {}, aiPending: {} }
+          ]
+        };
+        state.days.push(sample);
+        saveState();
+        toast("6 trafoluk örnek Excel günü yüklendi ✓", "success");
+        renderCurrentScreen();
+        openExportModal(sample.id);
+      }
+
+      /* ===========================================================
+         PWA SERVICE WORKER & INSTALL PROMPT
+      =========================================================== */
+      async function triggerInstallPrompt() {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice.catch(() => null);
+        if (choice && choice.outcome === "accepted") toast("Uygulama ana ekrana eklendi ✓", "success");
+        deferredInstallPrompt = null;
+        renderCurrentScreen();
+      }
+
+      function registerServiceWorker() {
+        if (!("serviceWorker" in navigator)) return;
+        if (location.protocol !== "https:" && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
+          return;
+        }
+        window.addEventListener("load", () => {
+          navigator.serviceWorker
+            .register("./sw.js")
+            .then((reg) => {
+              reg.addEventListener("updatefound", () => {
+                const nw = reg.installing;
+                if (!nw) return;
+                nw.addEventListener("statechange", () => {
+                  if (nw.state === "installed" && navigator.serviceWorker.controller) {
+                    toast("Yeni sürüm indirildi. Bir sonraki açılışta güncellenecek.", "success");
+                  }
+                });
+              });
+            })
+            .catch(() => {});
+        });
+      }
+
+      /* ===========================================================
+         EVENT WIRING & BOOT
+      =========================================================== */
+      function initEvents() {
+        $("#menuBtn").addEventListener("click", openDrawer);
+        $("#drawerCloseBtn").addEventListener("click", closeDrawer);
+        $("#drawerBackdrop").addEventListener("click", closeDrawer);
+        $("#brandHomeBtn").addEventListener("click", () => navigate("home"));
+        $("#brandHomeBtn").addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); navigate("home"); }
+        });
+        $("#quickThemeBtn").addEventListener("click", toggleTheme);
+
+        $$(".nav-item").forEach((btn) => btn.addEventListener("click", () => navigate(btn.dataset.screen)));
+
+        $("#modalCloseBtn").addEventListener("click", closeModal);
+        $("#modalBackdrop").addEventListener("click", (e) => {
+          if (e.target.id === "modalBackdrop") closeModal();
+        });
+
+        // Custom Confirm Dialog wiring
+        $("#confirmCancelBtn").addEventListener("click", () => resolveConfirm(false));
+        $("#confirmOkBtn").addEventListener("click", () => resolveConfirm(true));
+        $("#confirmBackdrop").addEventListener("click", (e) => {
+          if (e.target.id === "confirmBackdrop") resolveConfirm(false);
+        });
+
+        document.addEventListener("keydown", (e) => {
+          if (e.key !== "Escape") return;
+          if ($("#confirmBackdrop").classList.contains("open")) resolveConfirm(false);
+          else if ($("#modalBackdrop").classList.contains("open")) closeModal();
+          else if ($("#drawer").classList.contains("open")) closeDrawer();
+        });
+
+        // Scanner Controls
+        $("#scanCloseBtn").addEventListener("click", () => {
+          closeScanner();
+          toast("Yarım kayıt cihazda saklandı. İstediğiniz an devam edebilirsiniz.");
+        });
+        $("#torchBtn").addEventListener("click", toggleTorch);
+        $("#shutterBtn").addEventListener("click", () => {
+          const res = captureCutoutResult();
+          if (!res) {
+            $("#scanCameraInput").click();
+            return;
+          }
+          handleStepPhotoCaptured(res.dataUrl, res.quality);
+        });
+        $("#filePickBtn").addEventListener("click", () => $("#scanGalleryInput").click());
+        $("#fallbackCamBtn").addEventListener("click", () => $("#scanCameraInput").click());
+        $("#fallbackManualBtn").addEventListener("click", () => openScanConfirmPanel(null, true));
+        $("#stepManualSkipBtn").addEventListener("click", () => openScanConfirmPanel(null, true));
+
+        const handlePickedFile = async (e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (!file) return;
+          const res = await resizeImageFileToResult(file);
+          if (res && res.dataUrl) handleStepPhotoCaptured(res.dataUrl, res.quality);
+          else toast("Fotoğraf okunamadı.", "danger");
+        };
+        $("#scanCameraInput").addEventListener("change", handlePickedFile);
+        $("#scanGalleryInput").addEventListener("change", handlePickedFile);
+
+        $("#restoreJsonInput").addEventListener("change", (e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          handleJsonRestore(file);
+        });
+
+        window.addEventListener("online", () => {
+          updateNetworkPill();
+          toast("İnternet bağlandı ✓", "success");
+          if (currentScreen === "reading") renderReading();
+        });
+        window.addEventListener("offline", () => {
+          updateNetworkPill();
+          toast("Çevrimdışı moda geçildi. Kayıtlar cihazda güvende.", "warn");
+          if (currentScreen === "reading") renderReading();
+        });
+
+        window.addEventListener("afterprint", () => {
+          const pa = $("#printArea");
+          if (pa) pa.innerHTML = "";
+        });
+
+        window.addEventListener("beforeinstallprompt", (e) => {
+          e.preventDefault();
+          deferredInstallPrompt = e;
+          renderCurrentScreen();
+        });
+
+        window.addEventListener("appinstalled", () => {
+          deferredInstallPrompt = null;
+          renderCurrentScreen();
+        });
+
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible") {
+            runRetentionCleanup(false).then((changed) => {
+              if (changed) renderCurrentScreen();
+            });
+          }
+        });
+      }
+
+      async function boot() {
+        applyTheme();
+        initEvents();
+        registerServiceWorker();
+
+        try {
+          if (navigator.storage && navigator.storage.persist) {
+            navigator.storage.persist().catch(() => {});
+          }
+        } catch (_) {}
+
+        await runRetentionCleanup(false);
+        setInterval(async () => {
+          const changed = await runRetentionCleanup(false);
+          if (changed) renderCurrentScreen();
+        }, 10 * 60 * 1000);
+
+        updateNetworkPill();
+        updateNavBadges();
+        renderHome();
+      }
+
+      boot();
+    })();
+  </script>
+</body>
+</html>

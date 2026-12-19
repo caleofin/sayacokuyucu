@@ -1,0 +1,44 @@
+{
+"name": "Sayaç Okuyucu",
+"short_name": "Sayaç Okuyucu",
+"description": "Elektrik sayaç ve trafo endekslerini çevrimdışı okuyup A4 Excel çıktısına dönüştüren saha uygulaması.",
+"lang": "tr",
+"dir": "ltr",
+"start_url": "./",
+"scope": "./",
+"display": "standalone",
+"orientation": "portrait",
+"background_color": "#0c1315",
+"theme_color": "#0f766e",
+"categories": [
+"utilities",
+"productivity",
+"business"
+],
+"icons": [
+{
+"src": "./favicon.svg",
+"sizes": "any",
+"type": "image/svg+xml",
+"purpose": "any"
+},
+{
+"src": "./icon-192.png",
+"sizes": "192x192",
+"type": "image/png",
+"purpose": "any"
+},
+{
+"src": "./icon-512.png",
+"sizes": "512x512",
+"type": "image/png",
+"purpose": "any"
+},
+{
+"src": "./icon-512-maskable.png",
+"sizes": "512x512",
+"type": "image/png",
+"purpose": "maskable"
+}
+]
+}

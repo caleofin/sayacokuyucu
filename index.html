@@ -1392,7 +1392,7 @@
         </div>
         <div class="brand-text">
           <span class="brand-name">Sayaç Okuyucu</span>
-          <span class="brand-sub">v1.5 • Çevrimdışı PWA</span>
+          <span class="brand-sub">v1.5.2 • Çevrimdışı PWA</span>
         </div>
       </div>
       <button class="icon-btn" id="drawerCloseBtn" aria-label="Menüyü kapat">
@@ -1592,7 +1592,7 @@
       /* ===========================================================
          CONSTANTS & SCHEMA
       =========================================================== */
-      const APP_VERSION = "1.5.1";
+      const APP_VERSION = "1.5.2";
       const STORAGE_KEY = "sayac_okuyucu_state_v1";
       const DB_NAME = "sayac_okuyucu_photos_v1";
       const DB_STORE = "photos";
@@ -1639,6 +1639,58 @@
       let deferredInstallPrompt = null;
       let swStatus = "checking"; // checking | ready | unsupported | error
       let swRegistration = null;
+      let appInstalledFlag = false;
+
+      function isAppInstalled() {
+        return Boolean(
+          appInstalledFlag ||
+          window.navigator.standalone === true ||
+          (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+          (window.matchMedia && window.matchMedia("(display-mode: fullscreen)").matches)
+        );
+      }
+
+      async function triggerInstallFlow() {
+        if (deferredInstallPrompt) {
+          try {
+            deferredInstallPrompt.prompt();
+            const choice = await deferredInstallPrompt.userChoice;
+            if (choice && choice.outcome === "accepted") {
+              appInstalledFlag = true;
+              deferredInstallPrompt = null;
+              toast("Uygulama kuruluyor ✓", "success");
+              renderCurrentScreen();
+              return;
+            }
+          } catch (_) {}
+          deferredInstallPrompt = null;
+          renderCurrentScreen();
+          return;
+        }
+        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+        openModal(
+          "Uygulamayı Ana Ekrana Kur",
+          isIOS
+            ? `<div class="text-sm" style="line-height:1.6;">
+                <p style="margin-top:0;">iPhone / Safari'de tek tık kurulum için:</p>
+                <ol style="padding-left:18px;margin:8px 0;">
+                  <li>Alt ortadaki <strong>Paylaş</strong> (yukarı ok) simgesine dokunun.</li>
+                  <li>Aşağı kaydırıp <strong>Ana Ekrana Ekle</strong> seçeneğine basın.</li>
+                  <li>Sağ üstten <strong>Ekle</strong>'ye dokunun.</li>
+                </ol>
+              </div>`
+            : `<div class="text-sm" style="line-height:1.6;">
+                <p style="margin-top:0;">Tarayıcı otomatik kurulum penceresini henüz açmadıysa 2 saniyede manuel kurabilirsiniz:</p>
+                <ol style="padding-left:18px;margin:8px 0;">
+                  <li>Tarayıcının sağ üstündeki <strong>⋮ (üç nokta)</strong> menüsüne dokunun.</li>
+                  <li><strong>Uygulamayı yükle</strong> veya <strong>Ana ekrana ekle</strong> seçeneğine basın.</li>
+                </ol>
+                <p class="text-xs muted" style="margin-bottom:0;">Kurulum tamamlanınca bu bildirim ana ekrandan otomatik kalkar.</p>
+              </div>`,
+          `<button class="btn btn-primary btn-block" id="closeInstHelpBtn">Anladım</button>`
+        );
+        $("#closeInstHelpBtn")?.addEventListener("click", closeModal);
+      }
 
       // Scanner runtime
       let scanStream = null;
@@ -2278,6 +2330,17 @@
           `;
         }
 
+        const installBanner = !isAppInstalled()
+          ? `
+            <div class="alert alert-success mt-3" style="margin-bottom:0;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+              <div style="flex:1;min-width:190px;">
+                <strong>Uygulamayı Telefona Kur</strong>
+                <div class="text-xs">${deferredInstallPrompt ? "Tek tıkla ana ekrana ekleyin; tam ekran ve internetsiz çalışsın." : "Ana ekrana ekleyerek tam ekran ve bodrumda internetsiz kullanın."}</div>
+              </div>
+              <button class="btn btn-xs btn-primary" id="homeInstallAppBtn">${deferredInstallPrompt ? "Şimdi Kur" : "Nasıl Kurulur?"}</button>
+            </div>
+          ` : "";
+
         const apiBanner = !hasAiConfig()
           ? `
             <div class="alert alert-info mt-3" style="margin-bottom:0;">
@@ -2341,6 +2404,7 @@
               <div class="kpi-lbl">Biten Gün</div>
             </div>
           </div>
+          ${installBanner}
           ${apiBanner}
           <div class="section-label">
             <span>Son Günler</span>
@@ -2355,6 +2419,7 @@
           navigate("reading");
           setTimeout(() => openScanner(), 80);
         });
+        $("#homeInstallAppBtn")?.addEventListener("click", () => triggerInstallFlow());
         $("#homeGoSettingsBtn")?.addEventListener("click", () => navigate("settings"));
         $("#homeAllHistBtn")?.addEventListener("click", () => navigate("history"));
         $("#homeLoadSampleBtn")?.addEventListener("click", () => loadSampleDay());
@@ -2887,7 +2952,7 @@
             </div>
             <div class="btn-row">
               <button class="btn btn-soft btn-sm" id="recacheBtn">Önbelleği Yenile</button>
-              ${deferredInstallPrompt ? `<button class="btn btn-primary btn-sm" id="pwaInstallBtn">Ana Ekrana Ekle</button>` : ""}
+              ${!isAppInstalled() ? `<button class="btn btn-primary btn-sm" id="pwaInstallBtn">Uygulamayı Kur</button>` : ""}
             </div>
           </div>
 
@@ -3018,13 +3083,7 @@
           }
         });
 
-        $("#pwaInstallBtn")?.addEventListener("click", async () => {
-          if (!deferredInstallPrompt) return;
-          deferredInstallPrompt.prompt();
-          await deferredInstallPrompt.userChoice;
-          deferredInstallPrompt = null;
-          renderSettings();
-        });
+        $("#pwaInstallBtn")?.addEventListener("click", () => triggerInstallFlow());
 
         $("#setDarkTheme").addEventListener("change", (e) => {
           state.settings.theme = e.target.checked ? "dark" : "light";
@@ -4728,7 +4787,15 @@ SADECE şu JSON formatında yanıt ver:
         window.addEventListener("beforeinstallprompt", (e) => {
           e.preventDefault();
           deferredInstallPrompt = e;
-          if (currentScreen === "settings") renderSettings();
+          if (currentScreen === "home") renderHome();
+          else if (currentScreen === "settings") renderSettings();
+        });
+
+        window.addEventListener("appinstalled", () => {
+          appInstalledFlag = true;
+          deferredInstallPrompt = null;
+          toast("Sayaç Okuyucu ana ekrana kuruldu ✓", "success");
+          renderCurrentScreen();
         });
 
         window.addEventListener("online", () => {

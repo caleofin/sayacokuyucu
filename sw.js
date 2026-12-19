@@ -1,5 +1,5 @@
-/* Sayaç Okuyucu — Service Worker v1.5.1 (GitHub Pages & Cloudflare Pages uyumlu) */
-const CACHE_NAME = "sayac-okuyucu-v1.5.1";
+/* Sayaç Okuyucu — Service Worker v1.5.2 (GitHub Pages & Cloudflare Pages uyumlu) */
+const CACHE_NAME = "sayac-okuyucu-v1.5.2";
 
 function scopeUrl(relPath) {
   return new URL(relPath, self.registration.scope).href;

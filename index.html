@@ -3,16 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#0f766e" id="metaThemeColor" />
-  <meta name="description" content="Elektrik sayaç ve trafo endekslerini çevrimdışı okuyup A4 Excel çıktısına dönüştüren saha uygulaması." />
-  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" id="metaThemeColor" content="#ffffff" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Sayaç Okuyucu" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Sayaç Oku" />
+  <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
-  <link rel="manifest" href="./manifest.json" />
   <title>Sayaç Okuyucu</title>
   <style>
     :root {
@@ -41,6 +39,8 @@
       --radius: 16px;
       --radius-sm: 12px;
       --header-h: 58px;
+      --excel-green: #82b366;
+      --excel-yellow: #fff200;
       --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
     }
@@ -78,14 +78,27 @@
       background: var(--bg);
       color: var(--text);
       font-family: var(--font);
-      min-height: 100vh;
       min-height: 100dvh;
       line-height: 1.45;
       overflow-x: hidden;
+      overscroll-behavior-y: contain;
     }
 
-    button, input, select, textarea { font-family: inherit; color: inherit; }
-    button { cursor: pointer; border: none; background: none; }
+    body {
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+
     button:disabled { opacity: 0.5; cursor: not-allowed; }
 
     /* Top Header */
@@ -93,18 +106,24 @@
       position: sticky;
       top: 0;
       z-index: 40;
-      height: var(--header-h);
+      height: calc(var(--header-h) + env(safe-area-inset-top));
+      padding-top: env(safe-area-inset-top);
       background: var(--surface);
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 12px;
-      padding-top: env(safe-area-inset-top);
+      padding-left: 12px;
+      padding-right: 12px;
       box-shadow: var(--shadow-sm);
     }
 
-    .topbar-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
 
     .icon-btn {
       width: 40px;
@@ -115,11 +134,17 @@
       justify-content: center;
       color: var(--text);
       transition: background 0.15s ease;
-      flex-shrink: 0;
     }
+
     .icon-btn:hover, .icon-btn:active { background: var(--surface-2); }
 
-    .brand { display: flex; align-items: center; gap: 9px; cursor: pointer; min-width: 0; }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      cursor: pointer;
+      min-width: 0;
+    }
 
     .brand-logo {
       width: 34px;
@@ -131,10 +156,16 @@
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      box-shadow: 0 3px 10px rgba(15, 118, 110, 0.3);
+      box-shadow: 0 3px 10px rgba(15, 118, 110, 0.25);
     }
 
-    .brand-text { display: flex; flex-direction: column; line-height: 1.1; min-width: 0; }
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+      min-width: 0;
+    }
+
     .brand-name {
       font-weight: 800;
       font-size: 16px;
@@ -143,6 +174,7 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
+
     .brand-sub {
       font-size: 10.5px;
       font-weight: 600;
@@ -151,7 +183,12 @@
       text-transform: uppercase;
     }
 
-    .topbar-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
 
     .net-pill {
       display: inline-flex;
@@ -165,7 +202,14 @@
       color: var(--text-muted);
       border: 1px solid var(--border);
     }
-    .net-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); }
+
+    .net-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--warn);
+    }
+
     .net-pill.online .net-dot { background: var(--success); }
     .net-pill.offline .net-dot { background: var(--warn); }
 
@@ -180,7 +224,11 @@
       pointer-events: none;
       transition: opacity 0.22s ease;
     }
-    .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
 
     .drawer {
       position: fixed;
@@ -196,12 +244,14 @@
       display: flex;
       flex-direction: column;
       box-shadow: var(--shadow-lg);
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
     }
+
     .drawer.open { transform: translateX(0); }
 
     .drawer-head {
-      padding: 18px 16px 14px;
-      padding-top: calc(18px + env(safe-area-inset-top));
+      padding: 16px 16px 14px;
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
@@ -231,13 +281,21 @@
       text-align: left;
       transition: background 0.14s ease, color 0.14s ease;
     }
-    .nav-item-left { display: flex; align-items: center; gap: 12px; }
+
+    .nav-item-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
     .nav-item:hover { background: var(--surface-2); }
-    .nav-item.active { background: var(--primary-soft); color: var(--primary); }
+    .nav-item.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
 
     .drawer-foot {
       padding: 14px 16px;
-      padding-bottom: calc(14px + env(safe-area-inset-bottom));
       border-top: 1px solid var(--border);
       font-size: 12px;
       color: var(--text-muted);
@@ -245,7 +303,12 @@
     }
 
     /* Main container */
-    .app-main { max-width: 760px; margin: 0 auto; padding: 16px 14px 92px; }
+    .app-main {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 16px 14px 72px;
+    }
+
     .screen { display: none; animation: fadeIn 0.2s ease; }
     .screen.active { display: block; }
 
@@ -262,6 +325,7 @@
       padding: 16px;
       box-shadow: var(--shadow-sm);
     }
+
     .card + .card { margin-top: 12px; }
 
     .hero-card {
@@ -273,30 +337,44 @@
       position: relative;
       overflow: hidden;
     }
+
     html[data-theme="dark"] .hero-card {
       background: linear-gradient(145deg, #0f766e, #0a4945);
       color: #fff;
     }
+
     .hero-card::after {
       content: "";
       position: absolute;
       width: 180px;
       height: 180px;
       border-radius: 50%;
-      background: rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.07);
       right: -50px;
       top: -60px;
       pointer-events: none;
     }
+
     .hero-eyebrow {
       font-size: 12px;
       font-weight: 700;
-      opacity: 0.88;
+      opacity: 0.85;
       text-transform: uppercase;
       letter-spacing: 0.05em;
     }
-    .hero-title { font-size: 24px; font-weight: 800; margin: 6px 0 4px; letter-spacing: -0.02em; }
-    .hero-desc { font-size: 14px; opacity: 0.92; margin: 0 0 18px; }
+
+    .hero-title {
+      font-size: 24px;
+      font-weight: 800;
+      margin: 6px 0 4px;
+      letter-spacing: -0.02em;
+    }
+
+    .hero-desc {
+      font-size: 14px;
+      opacity: 0.9;
+      margin: 0 0 18px;
+    }
 
     .page-title-row {
       display: flex;
@@ -304,10 +382,20 @@
       justify-content: space-between;
       gap: 10px;
       margin-bottom: 14px;
-      flex-wrap: wrap;
     }
-    .page-title { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -0.02em; }
-    .page-sub { margin: 2px 0 0; font-size: 13px; color: var(--text-muted); }
+
+    .page-title {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .page-sub {
+      margin: 2px 0 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
 
     .section-label {
       font-size: 12px;
@@ -321,7 +409,13 @@
       justify-content: space-between;
     }
 
-    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+
     .kpi-box {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -330,8 +424,21 @@
       text-align: center;
       box-shadow: var(--shadow-sm);
     }
-    .kpi-val { font-size: 24px; font-weight: 800; font-family: var(--mono); line-height: 1.1; color: var(--primary); }
-    .kpi-lbl { font-size: 11.5px; font-weight: 600; color: var(--text-muted); margin-top: 5px; }
+
+    .kpi-val {
+      font-size: 24px;
+      font-weight: 800;
+      font-family: var(--mono);
+      line-height: 1.1;
+      color: var(--primary);
+    }
+
+    .kpi-lbl {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+    }
 
     /* Buttons */
     .btn {
@@ -346,6 +453,7 @@
       transition: transform 0.08s ease, background 0.15s ease, opacity 0.15s ease;
       text-decoration: none;
     }
+
     .btn:active { transform: scale(0.98); }
     .btn-block { width: 100%; }
     .btn-lg { padding: 15px 18px; font-size: 16px; border-radius: 14px; }
@@ -359,14 +467,14 @@
     .btn-white-ghost {
       background: rgba(255, 255, 255, 0.16);
       color: #fff;
-      border: 1px solid rgba(255, 255, 255, 0.34);
+      border: 1px solid rgba(255, 255, 255, 0.32);
     }
     .btn-soft { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
     .btn-soft:hover { background: var(--surface-3); }
     .btn-success { background: var(--success); color: #fff; }
     .btn-warn { background: var(--warn-soft); color: var(--warn); border: 1px solid rgba(180, 83, 9, 0.25); }
     .btn-danger { background: var(--danger); color: #fff; }
-    .btn-danger-soft { background: var(--danger-soft); color: var(--danger); border: 1px solid rgba(185, 28, 28, 0.22); }
+    .btn-danger-soft { background: var(--danger-soft); color: var(--danger); border: 1px solid rgba(185, 28, 28, 0.2); }
 
     .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
     .btn-row > .btn { flex: 1; min-width: 125px; }
@@ -382,6 +490,7 @@
       font-weight: 700;
       white-space: nowrap;
     }
+
     .badge-primary { background: var(--primary-soft); color: var(--primary); }
     .badge-success { background: var(--success-soft); color: var(--success); }
     .badge-warn { background: var(--warn-soft); color: var(--warn); }
@@ -399,6 +508,7 @@
       align-items: flex-start;
       margin-bottom: 12px;
     }
+
     .alert-warn { background: var(--warn-soft); color: var(--warn); border: 1px solid rgba(180, 83, 9, 0.25); }
     .alert-danger { background: var(--danger-soft); color: var(--danger); border: 1px solid rgba(185, 28, 28, 0.25); }
     .alert-success { background: var(--success-soft); color: var(--success); border: 1px solid rgba(21, 128, 61, 0.25); }
@@ -413,10 +523,18 @@
       margin-bottom: 10px;
       box-shadow: var(--shadow-sm);
     }
+
     .meter-card.has-warn { border-left: 4px solid var(--warn); }
     .meter-card.all-ok { border-left: 4px solid var(--success); }
 
-    .meter-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .meter-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
     .meter-slot {
       display: inline-flex;
       align-items: center;
@@ -432,11 +550,35 @@
       font-family: var(--mono);
       margin-right: 6px;
     }
-    .meter-name { font-weight: 800; font-size: 16px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
-    .meter-meta { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 
-    .val-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-    @media (max-width: 440px) { .val-grid { grid-template-columns: repeat(2, 1fr); } }
+    .meter-name {
+      font-weight: 800;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .meter-meta {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .val-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    @media (max-width: 440px) {
+      .val-grid { grid-template-columns: repeat(2, 1fr); }
+    }
 
     .val-chip {
       background: var(--surface-2);
@@ -448,8 +590,17 @@
       align-items: center;
       gap: 4px;
     }
-    .val-chip.total-chip { background: var(--primary-soft); border-color: rgba(15, 118, 110, 0.25); }
-    .val-chip.missing { background: var(--warn-soft); border-color: rgba(180, 83, 9, 0.35); }
+
+    .val-chip.total-chip {
+      background: var(--primary-soft);
+      border-color: rgba(15, 118, 110, 0.25);
+    }
+
+    .val-chip.missing {
+      background: var(--warn-soft);
+      border-color: rgba(180, 83, 9, 0.35);
+    }
+
     .val-chip-k { font-size: 11px; font-weight: 800; color: var(--text-muted); }
     .val-chip-v { font-size: 12.5px; font-weight: 700; font-family: var(--mono); }
 
@@ -466,7 +617,14 @@
 
     /* Forms */
     .field { margin-bottom: 12px; }
-    .field label { display: block; font-size: 12.5px; font-weight: 700; color: var(--text-muted); margin-bottom: 5px; }
+    .field label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
     .input, .select {
       width: 100%;
       padding: 11px 12px;
@@ -478,7 +636,13 @@
       outline: none;
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
-    .input:focus, .select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); background: var(--surface); }
+
+    .input:focus, .select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+      background: var(--surface);
+    }
+
     .input-big {
       font-size: 26px;
       font-family: var(--mono);
@@ -487,11 +651,20 @@
       letter-spacing: 0.03em;
       padding: 14px;
     }
+
     .hint { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
 
     /* Toggle Switch */
-    .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; }
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 0;
+    }
+
     .switch-row + .switch-row { border-top: 1px solid var(--border); }
+
     .switch { position: relative; width: 48px; height: 28px; flex-shrink: 0; }
     .switch input { opacity: 0; width: 0; height: 0; }
     .slider {
@@ -518,7 +691,7 @@
     .switch input:checked + .slider { background: var(--primary); border-color: var(--primary); }
     .switch input:checked + .slider::before { transform: translateX(20px); }
 
-    /* History */
+    /* History Day Rows & 31-day chart */
     .history-row {
       display: flex;
       align-items: center;
@@ -531,9 +704,10 @@
       margin-bottom: 8px;
       flex-wrap: wrap;
     }
+
     .history-date { font-weight: 800; font-size: 15px; font-family: var(--mono); }
     .month-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
-    .month-title { font-weight: 800; font-size: 15px; text-align: center; }
+    .month-title { font-weight: 800; font-size: 15px; }
 
     .days-chart {
       display: grid;
@@ -547,12 +721,35 @@
       border: 1px solid var(--border);
       overflow-x: auto;
     }
-    .day-bar-wrap { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; cursor: pointer; min-width: 7px; }
-    .day-bar { width: 100%; border-radius: 3px 3px 0 0; background: var(--primary); min-height: 3px; transition: height 0.2s ease; }
+
+    .day-bar-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      height: 100%;
+      cursor: pointer;
+      min-width: 7px;
+    }
+
+    .day-bar {
+      width: 100%;
+      border-radius: 3px 3px 0 0;
+      background: var(--primary);
+      min-height: 3px;
+      transition: height 0.2s ease, opacity 0.15s ease;
+    }
+
     .day-bar.empty { background: var(--border); opacity: 0.45; height: 3px !important; }
     .day-bar.today { background: var(--warn); }
 
-    .days-grid-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 10px; }
+    .days-grid-cal {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+      margin-top: 10px;
+    }
+
     .cal-cell {
       aspect-ratio: 1 / 0.92;
       border-radius: 9px;
@@ -564,13 +761,21 @@
       justify-content: center;
       font-size: 11.5px;
       font-weight: 700;
+      position: relative;
       padding: 2px;
     }
-    .cal-cell.has-data { background: var(--primary-soft); border-color: rgba(15, 118, 110, 0.35); color: var(--primary); cursor: pointer; }
+
+    .cal-cell.has-data {
+      background: var(--primary-soft);
+      border-color: rgba(15, 118, 110, 0.35);
+      color: var(--primary);
+      cursor: pointer;
+    }
+
     .cal-cell.is-today { outline: 2px solid var(--warn); outline-offset: -1px; }
     .cal-cnt { font-size: 9.5px; font-family: var(--mono); font-weight: 800; line-height: 1; margin-top: 2px; opacity: 0.9; }
 
-    /* Guided Camera Scanner */
+    /* Guided Scanner Fullscreen Modal */
     .scanner-overlay {
       position: fixed;
       inset: 0;
@@ -581,30 +786,67 @@
       flex-direction: column;
       height: 100dvh;
     }
+
     .scanner-overlay.open { display: flex; }
 
     .scan-top {
-      padding: 10px 12px 8px;
-      padding-top: calc(10px + env(safe-area-inset-top));
-      background: rgba(7, 11, 13, 0.92);
+      padding: calc(10px + env(safe-area-inset-top)) 12px 8px;
+      background: rgba(7, 11, 13, 0.94);
       border-bottom: 1px solid rgba(255, 255, 255, 0.12);
       z-index: 5;
     }
-    .scan-top-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+    .scan-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .scan-top-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .lens-chip-btn {
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      font-size: 11.5px;
+      font-weight: 700;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      display: none;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .lens-chip-btn.show { display: inline-flex; }
+
     .scan-step-title { font-size: 16px; font-weight: 800; }
     .scan-step-sub { font-size: 12px; color: rgba(255, 255, 255, 0.72); }
 
-    .step-pills { display: flex; gap: 5px; margin-top: 9px; overflow-x: auto; padding-bottom: 2px; }
+    .step-pills {
+      display: flex;
+      gap: 5px;
+      margin-top: 9px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
     .step-pill {
       padding: 5px 9px;
       border-radius: 999px;
       font-size: 11.5px;
       font-weight: 800;
       background: rgba(255, 255, 255, 0.12);
-      color: rgba(255, 255, 255, 0.72);
+      color: rgba(255, 255, 255, 0.7);
       white-space: nowrap;
       border: 1px solid transparent;
     }
+
     .step-pill.done { background: rgba(34, 197, 94, 0.25); color: #86efac; }
     .step-pill.queued { background: rgba(251, 191, 36, 0.25); color: #fde68a; }
     .step-pill.active { background: #14b8a6; color: #042f2e; border-color: #fff; }
@@ -618,7 +860,12 @@
       align-items: center;
       justify-content: center;
     }
-    #scanVideo { width: 100%; height: 100%; object-fit: cover; }
+
+    #scanVideo {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
 
     .scan-mask-wrap {
       position: absolute;
@@ -630,6 +877,7 @@
       justify-content: center;
       padding: 16px;
     }
+
     .scan-guide-hint {
       position: relative;
       z-index: 3;
@@ -643,6 +891,7 @@
       text-align: center;
       border: 1px solid rgba(255, 255, 255, 0.2);
     }
+
     .scan-cutout {
       position: relative;
       width: min(88vw, 440px);
@@ -652,6 +901,7 @@
       box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.64);
       background: transparent;
     }
+
     .scan-cutout-label {
       position: absolute;
       bottom: -26px;
@@ -677,6 +927,7 @@
       text-align: center;
       gap: 12px;
     }
+
     .cam-fallback-box.show { display: flex; }
 
     .scan-bottom {
@@ -685,7 +936,13 @@
       border-top: 1px solid rgba(255, 255, 255, 0.12);
       z-index: 5;
     }
-    .cam-controls { display: flex; align-items: center; justify-content: space-around; gap: 12px; }
+
+    .cam-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      gap: 12px;
+    }
 
     .shutter-btn {
       width: 72px;
@@ -699,6 +956,7 @@
       justify-content: center;
       transition: transform 0.08s ease;
     }
+
     .shutter-btn:active { transform: scale(0.92); }
     .shutter-inner {
       width: 50px;
@@ -713,7 +971,27 @@
       justify-content: center;
     }
 
-    .cam-side-btn { width: 58px; display: flex; flex-direction: column; align-items: center; gap: 4px; color: #fff; font-size: 11px; font-weight: 600; opacity: 0.92; }
+    .cam-side-btn {
+      width: 62px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 600;
+      opacity: 0.95;
+    }
+
+    .cam-side-btn.torch-active {
+      color: #fde047;
+    }
+
+    .cam-side-btn.torch-active .cam-side-icon {
+      background: rgba(253, 224, 71, 0.24);
+      border: 1px solid rgba(253, 224, 71, 0.55);
+    }
+
     .cam-side-icon {
       width: 44px;
       height: 44px;
@@ -724,6 +1002,7 @@
       justify-content: center;
     }
 
+    /* Confirm Pane & Name Pane inside Scanner */
     .scan-panel {
       position: absolute;
       inset: 0;
@@ -732,9 +1011,9 @@
       color: var(--text);
       overflow-y: auto;
       padding: 16px;
-      padding-bottom: calc(24px + env(safe-area-inset-bottom));
       display: none;
     }
+
     .scan-panel.open { display: block; }
 
     .crop-preview-box {
@@ -748,8 +1027,15 @@
       justify-content: center;
       min-height: 112px;
       max-height: 185px;
+      position: relative;
     }
-    .crop-preview-box img { max-width: 100%; max-height: 180px; object-fit: contain; display: block; }
+
+    .crop-preview-box img {
+      max-width: 100%;
+      max-height: 180px;
+      object-fit: contain;
+      display: block;
+    }
 
     .spinner {
       width: 24px;
@@ -760,9 +1046,10 @@
       animation: spin 0.7s linear infinite;
       flex-shrink: 0;
     }
+
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    /* Modal Sheet */
+    /* Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -772,8 +1059,13 @@
       display: none;
       align-items: flex-end;
       justify-content: center;
+      padding: 0;
     }
-    @media (min-width: 640px) { .modal-backdrop { align-items: center; padding: 18px; } }
+
+    @media (min-width: 640px) {
+      .modal-backdrop { align-items: center; padding: 18px; }
+    }
+
     .modal-backdrop.open { display: flex; }
 
     .modal-sheet {
@@ -788,7 +1080,10 @@
       box-shadow: var(--shadow-lg);
       border: 1px solid var(--border);
     }
-    @media (min-width: 640px) { .modal-sheet { border-radius: 20px; } }
+
+    @media (min-width: 640px) {
+      .modal-sheet { border-radius: 20px; }
+    }
 
     .modal-head {
       padding: 14px 16px;
@@ -799,6 +1094,7 @@
       gap: 10px;
       flex-shrink: 0;
     }
+
     .modal-title { font-size: 16.5px; font-weight: 800; margin: 0; }
     .modal-body { padding: 16px; overflow-y: auto; flex: 1; }
     .modal-foot {
@@ -811,20 +1107,22 @@
       flex-shrink: 0;
     }
 
-    /* Custom Confirm Dialog (replaces window.confirm — works in iframes & PWA) */
+    /* Custom Confirm Dialog (replaces blocked window.confirm) */
     .confirm-backdrop {
       position: fixed;
       inset: 0;
       z-index: 130;
       background: rgba(5, 12, 14, 0.62);
-      backdrop-filter: blur(3px);
+      backdrop-filter: blur(2px);
       display: none;
       align-items: center;
       justify-content: center;
       padding: 18px;
     }
+
     .confirm-backdrop.open { display: flex; }
-    .confirm-box {
+
+    .confirm-card {
       width: 100%;
       max-width: 390px;
       background: var(--surface);
@@ -834,16 +1132,40 @@
       box-shadow: var(--shadow-lg);
       animation: fadeIn 0.16s ease;
     }
-    .confirm-title { font-size: 17px; font-weight: 800; margin: 0 0 8px; }
-    .confirm-msg { font-size: 14px; color: var(--text-muted); margin: 0 0 18px; white-space: pre-line; line-height: 1.48; }
-    .confirm-actions { display: flex; gap: 10px; }
+
+    .confirm-title {
+      font-size: 17px;
+      font-weight: 800;
+      margin: 0 0 8px;
+    }
+
+    .confirm-msg {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin: 0 0 18px;
+      white-space: pre-line;
+      line-height: 1.5;
+    }
+
+    .confirm-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+    }
+
     .confirm-actions .btn { flex: 1; }
 
     /* A4 Excel Preview Replica */
-    .a4-preview-wrap { background: #9aa5b1; padding: 12px; border-radius: 12px; overflow-x: auto; }
+    .a4-preview-wrap {
+      background: #9aa5b1;
+      padding: 12px;
+      border-radius: 12px;
+      overflow-x: auto;
+    }
+
     .a4-sheet {
-      background: #fff;
-      color: #000;
+      background: #ffffff;
+      color: #000000;
       width: 100%;
       max-width: 620px;
       min-width: 320px;
@@ -853,12 +1175,29 @@
       border-radius: 3px;
       font-family: Calibri, Arial, sans-serif;
     }
+
     .a4-sheet:last-child { margin-bottom: 0; }
-    .a4-page-meta { display: flex; justify-content: space-between; font-size: 11px; color: #444; margin-bottom: 10px; font-weight: 700; }
+
+    .a4-page-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #444;
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+
     .a4-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
     .a4-col { display: flex; flex-direction: column; gap: 10px; }
 
-    .excel-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12px; color: #000; }
+    .excel-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 12px;
+      color: #000;
+    }
+
     .excel-table td, .excel-table th {
       border: 1px solid #000;
       padding: 4px 6px;
@@ -869,18 +1208,19 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
+
     .excel-head-name { background: #82b366; color: #000; width: 48%; font-size: 11.5px; white-space: normal !important; line-height: 1.1; }
     .excel-head-date { background: #82b366; color: #000; width: 52%; font-size: 11.5px; }
     .excel-lbl { background: #fff200; color: #000; font-weight: 700; }
     .excel-val { background: #fff200; color: #000; font-family: Calibri, var(--mono); font-weight: 700; text-align: center; }
     .excel-total-lbl { background: #f5f5f5; color: #222; font-size: 10.5px; font-weight: 700; }
-    .excel-total-val { background: #fff; color: #000; font-size: 12px; font-weight: 800; font-family: Calibri, var(--mono); }
+    .excel-total-val { background: #ffffff; color: #000; font-size: 12px; font-weight: 800; font-family: Calibri, var(--mono); }
     .excel-total-val.mismatch { background: #fde68a; color: #92400e; }
 
     /* Toast */
     .toast-wrap {
       position: fixed;
-      bottom: calc(20px + env(safe-area-inset-bottom));
+      bottom: calc(18px + env(safe-area-inset-bottom));
       left: 50%;
       transform: translateX(-50%);
       z-index: 150;
@@ -891,6 +1231,7 @@
       pointer-events: none;
       width: min(92vw, 420px);
     }
+
     .toast {
       background: #111827;
       color: #fff;
@@ -901,16 +1242,18 @@
       box-shadow: var(--shadow-lg);
       text-align: center;
       animation: fadeIn 0.2s ease;
-      pointer-events: auto;
     }
+
     html[data-theme="dark"] .toast { background: #e2f1f1; color: #0f172a; }
     .toast.success { background: #15803d; color: #fff; }
     .toast.warn { background: #b45309; color: #fff; }
     .toast.danger { background: #b91c1c; color: #fff; }
 
-    /* Print Area */
+    /* Print container */
     #printArea { display: none; }
+
     @page { size: A4 portrait; margin: 10mm; }
+
     @media print {
       body * { visibility: hidden !important; }
       #printArea, #printArea * { visibility: visible !important; }
@@ -926,7 +1269,6 @@
       .a4-col { gap: 6mm !important; }
     }
 
-    /* Empty state & misc */
     .empty-state { text-align: center; padding: 28px 16px; color: var(--text-muted); }
     .empty-icon {
       width: 56px;
@@ -956,7 +1298,14 @@
       font-weight: 650;
     }
 
-    .edit-row { display: grid; grid-template-columns: 70px 1fr auto; gap: 8px; align-items: center; margin-bottom: 8px; }
+    .edit-row {
+      display: grid;
+      grid-template-columns: 70px 1fr auto;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
     .edit-row-lbl {
       font-weight: 800;
       font-size: 13px;
@@ -983,21 +1332,21 @@
   <!-- Top Banner -->
   <header class="topbar">
     <div class="topbar-left">
-      <button class="icon-btn" id="menuBtn" type="button" aria-label="Menüyü aç">
+      <button class="icon-btn" id="menuBtn" aria-label="Menüyü aç">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
           <line x1="4" y1="6.5" x2="20" y2="6.5"></line>
           <line x1="4" y1="12" x2="20" y2="12"></line>
           <line x1="4" y1="17.5" x2="20" y2="17.5"></line>
         </svg>
       </button>
-      <div class="brand" id="brandHomeBtn" role="button" tabindex="0">
+      <div class="brand" id="brandHomeBtn">
         <div class="brand-logo" aria-hidden="true">
-          <svg width="22" height="22" viewBox="0 0 64 64" fill="none">
-            <rect x="13" y="10" width="38" height="44" rx="7" stroke="#ffffff" stroke-width="4" />
-            <rect x="19.5" y="18" width="25" height="11" rx="2.5" fill="rgba(255,255,255,0.22)" stroke="#ffffff" stroke-width="2.6" />
-            <line x1="24" y1="23.5" x2="32.5" y2="23.5" stroke="#fde047" stroke-width="3" stroke-linecap="round" />
-            <line x1="36.5" y1="23.5" x2="40" y2="23.5" stroke="#ffffff" stroke-width="3" stroke-linecap="round" />
-            <path d="M35 33.5L26.8 43.2h5.8L29.2 50l9-10.2h-5.8L35 33.5z" fill="#fde047" />
+          <svg width="22" height="22" viewBox="0 0 32 32" fill="none">
+            <rect x="6" y="4" width="20" height="24" rx="4.5" stroke="#ffffff" stroke-width="2.4"/>
+            <rect x="9.5" y="8" width="13" height="5.5" rx="1.6" stroke="#ffffff" stroke-width="1.8"/>
+            <rect x="11.5" y="9.9" width="5.5" height="1.8" rx="0.9" fill="#fde047"/>
+            <rect x="18.2" y="9.9" width="2.3" height="1.8" rx="0.9" fill="#ffffff"/>
+            <path d="M17.2 15.8L12.7 21.4H16L14.8 25.4L19.3 19.8H16L17.2 15.8Z" fill="#fde047"/>
           </svg>
         </div>
         <div class="brand-text">
@@ -1011,7 +1360,7 @@
         <span class="net-dot"></span>
         <span id="netPillText">Çevrimiçi</span>
       </span>
-      <button class="icon-btn" id="quickThemeBtn" type="button" aria-label="Tema değiştir" title="Açık / Koyu Tema">
+      <button class="icon-btn" id="quickThemeBtn" aria-label="Tema değiştir" title="Açık / Koyu Tema">
         <svg id="themeIconSun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none">
           <circle cx="12" cy="12" r="4"></circle>
           <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
@@ -1029,26 +1378,27 @@
     <div class="drawer-head">
       <div class="brand">
         <div class="brand-logo" style="width:32px;height:32px;">
-          <svg width="20" height="20" viewBox="0 0 64 64" fill="none">
-            <rect x="13" y="10" width="38" height="44" rx="7" stroke="#ffffff" stroke-width="4" />
-            <rect x="19.5" y="18" width="25" height="11" rx="2.5" fill="rgba(255,255,255,0.22)" stroke="#ffffff" stroke-width="2.6" />
-            <line x1="24" y1="23.5" x2="32.5" y2="23.5" stroke="#fde047" stroke-width="3" stroke-linecap="round" />
-            <path d="M35 33.5L26.8 43.2h5.8L29.2 50l9-10.2h-5.8L35 33.5z" fill="#fde047" />
+          <svg width="20" height="20" viewBox="0 0 32 32" fill="none">
+            <rect x="6" y="4" width="20" height="24" rx="4.5" stroke="#ffffff" stroke-width="2.4"/>
+            <rect x="9.5" y="8" width="13" height="5.5" rx="1.6" stroke="#ffffff" stroke-width="1.8"/>
+            <rect x="11.5" y="9.9" width="5.5" height="1.8" rx="0.9" fill="#fde047"/>
+            <rect x="18.2" y="9.9" width="2.3" height="1.8" rx="0.9" fill="#ffffff"/>
+            <path d="M17.2 15.8L12.7 21.4H16L14.8 25.4L19.3 19.8H16L17.2 15.8Z" fill="#fde047"/>
           </svg>
         </div>
         <div class="brand-text">
           <span class="brand-name">Sayaç Okuyucu</span>
-          <span class="brand-sub">v1.1 • Tek Kullanıcı</span>
+          <span class="brand-sub">v1.5 • Çevrimdışı PWA</span>
         </div>
       </div>
-      <button class="icon-btn" id="drawerCloseBtn" type="button" aria-label="Menüyü kapat">
+      <button class="icon-btn" id="drawerCloseBtn" aria-label="Menüyü kapat">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
           <path d="M18 6L6 18M6 6l12 12"></path>
         </svg>
       </button>
     </div>
     <nav class="drawer-nav">
-      <button class="nav-item active" type="button" data-screen="home">
+      <button class="nav-item active" data-screen="home">
         <span class="nav-item-left">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3 10.5L12 3l9 7.5"></path><path d="M5 9.5V20h14V9.5"></path>
@@ -1056,7 +1406,7 @@
           Ana Ekran
         </span>
       </button>
-      <button class="nav-item" type="button" data-screen="reading">
+      <button class="nav-item" data-screen="reading">
         <span class="nav-item-left">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
             <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
@@ -1066,7 +1416,7 @@
         </span>
         <span class="badge badge-primary" id="navActiveBadge" style="display:none">Açık</span>
       </button>
-      <button class="nav-item" type="button" data-screen="history">
+      <button class="nav-item" data-screen="history">
         <span class="nav-item-left">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="4" width="18" height="18" rx="2"></rect>
@@ -1077,19 +1427,19 @@
         </span>
         <span class="badge badge-neutral" id="navHistBadge">0</span>
       </button>
-      <button class="nav-item" type="button" data-screen="settings">
+      <button class="nav-item" data-screen="settings">
         <span class="nav-item-left">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"></circle>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
           </svg>
-          Ayarlar &amp; Hakkında
+          Ayarlar & Hakkında
         </span>
       </button>
     </nav>
     <div class="drawer-foot">
-      <div><strong>Çevrimdışı Depolama Aktif</strong></div>
-      <div class="mt-2" style="line-height:1.35">Veriler sadece bu cihazda saklanır. Gün sonlandırılana dek silinmez; biten günler 30 gün, fotoğraflar 24 saat tutulur.</div>
+      <div><strong id="drawerSwStatus">Çevrimdışı Önbellek Kontrol Ediliyor...</strong></div>
+      <div class="mt-2" style="line-height:1.35">Veriler yalnızca bu cihazda tutulur. Biten günler 30 gün, fotoğraflar 24 saat saklanır.</div>
     </div>
   </aside>
 
@@ -1105,15 +1455,25 @@
   <div class="scanner-overlay" id="scannerOverlay">
     <div class="scan-top">
       <div class="scan-top-row">
-        <div>
+        <div style="min-width:0;">
           <div class="scan-step-title" id="scanStepTitle">1/7 — T1</div>
           <div class="scan-step-sub" id="scanStepSub">Aktif Enerji • Gündüz (OBIS 1.8.1 • kWh)</div>
         </div>
-        <button class="icon-btn" id="scanCloseBtn" type="button" style="color:#fff" aria-label="Kapat">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
-            <path d="M18 6L6 18M6 6l12 12"></path>
-          </svg>
-        </button>
+        <div class="scan-top-actions">
+          <button type="button" class="lens-chip-btn" id="switchLensBtn" title="Arka lens değiştir">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <polyline points="1 20 1 14 7 14"></polyline>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+            </svg>
+            <span id="lensLbl">Lens</span>
+          </button>
+          <button class="icon-btn" id="scanCloseBtn" style="color:#fff" aria-label="Kapat">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+              <path d="M18 6L6 18M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
       </div>
       <div class="step-pills" id="scanStepPills"></div>
     </div>
@@ -1136,10 +1496,10 @@
         </div>
         <div style="font-size:17px;font-weight:800;">Canlı Kamera Açılamadı</div>
         <div style="font-size:13px;color:rgba(255,255,255,0.75);max-width:340px;" id="camFallbackReason">
-          Dosyadan açıldığında veya izin verilmediğinde canlı kamera çalışmayabilir. Telefon kamerasıyla fotoğraf çekebilir, galeriden seçebilir veya değeri elle girebilirsiniz.
+          Kamera izni verilmediğinde veya desteklenmediğinde telefon kamerasıyla fotoğraf çekebilir ya da değeri elle girebilirsiniz.
         </div>
-        <button class="btn btn-primary" id="fallbackCamBtn" type="button">Kameradan Fotoğraf Çek</button>
-        <button class="btn btn-soft" type="button" style="color:#fff;background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.22);" id="fallbackManualBtn">Bu Adımı Elle Gir</button>
+        <button class="btn btn-primary" id="fallbackPickPhotoBtn">Telefon Kamerası ile Çek</button>
+        <button class="btn btn-soft" style="color:#fff;background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.22);" id="fallbackManualBtn">Bu Adımı Elle Gir</button>
       </div>
 
       <div class="scan-panel" id="scanConfirmPanel">
@@ -1153,7 +1513,7 @@
 
     <div class="scan-bottom" id="scanBottomBar">
       <div class="cam-controls">
-        <button class="cam-side-btn" id="torchBtn" type="button" style="opacity:0.45">
+        <button class="cam-side-btn" id="torchBtn" type="button">
           <span class="cam-side-icon">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
               <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path>
@@ -1178,13 +1538,13 @@
         </button>
       </div>
       <div style="text-align:center;margin-top:10px;">
-        <button class="btn btn-xs" id="stepManualSkipBtn" type="button" style="color:#99f6e4;background:rgba(20,184,166,0.14);border:1px solid rgba(45,212,191,0.35);">
+        <button class="btn btn-xs" id="stepManualSkipBtn" style="color:#99f6e4;background:rgba(20,184,166,0.14);border:1px solid rgba(45,212,191,0.35);">
           Fotoğrafsız Elle Gir / Geç
         </button>
       </div>
     </div>
 
-    <!-- Separate inputs so Gallery actually opens photo library instead of camera -->
+    <!-- Separate inputs so Gallery really opens Gallery and Camera opens Camera -->
     <input type="file" id="scanCameraInput" accept="image/*" capture="environment" style="display:none" />
     <input type="file" id="scanGalleryInput" accept="image/*" style="display:none" />
   </div>
@@ -1194,7 +1554,7 @@
     <div class="modal-sheet">
       <div class="modal-head">
         <h3 class="modal-title" id="modalTitle">Başlık</h3>
-        <button class="icon-btn" id="modalCloseBtn" type="button" aria-label="Kapat">
+        <button class="icon-btn" id="modalCloseBtn" aria-label="Kapat">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
             <path d="M18 6L6 18M6 6l12 12"></path>
           </svg>
@@ -1205,25 +1565,20 @@
     </div>
   </div>
 
-  <!-- Custom Confirm Dialog (replaces browser confirm dialog everywhere) -->
-  <div class="confirm-backdrop" id="confirmBackdrop" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
-    <div class="confirm-box">
+  <!-- Custom Confirm Modal -->
+  <div class="confirm-backdrop" id="confirmBackdrop">
+    <div class="confirm-card" role="dialog" aria-modal="true">
       <h3 class="confirm-title" id="confirmTitle">Onay</h3>
-      <p class="confirm-msg" id="confirmMessage"></p>
+      <p class="confirm-msg" id="confirmMsg"></p>
       <div class="confirm-actions">
-        <button class="btn btn-soft" id="confirmCancelBtn" type="button">Vazgeç</button>
-        <button class="btn btn-danger" id="confirmOkBtn" type="button">Evet</button>
+        <button class="btn btn-soft" id="confirmCancelBtn" type="button">İptal</button>
+        <button class="btn btn-primary" id="confirmOkBtn" type="button">Onayla</button>
       </div>
     </div>
   </div>
 
-  <!-- Hidden File Input for JSON Restore -->
   <input type="file" id="restoreJsonInput" accept="application/json,.json" style="display:none" />
-
-  <!-- Toast Container -->
   <div class="toast-wrap" id="toastWrap"></div>
-
-  <!-- Dedicated Print Area for A4 PDF -->
   <div id="printArea"></div>
 
   <script>
@@ -1233,6 +1588,7 @@
       /* ===========================================================
          CONSTANTS & SCHEMA
       =========================================================== */
+      const APP_VERSION = "1.5.0";
       const STORAGE_KEY = "sayac_okuyucu_state_v1";
       const DB_NAME = "sayac_okuyucu_photos_v1";
       const DB_STORE = "photos";
@@ -1261,7 +1617,8 @@
           model: "gemini-3.5-flash-lite",
           customModel: "",
           autoApprove: false,
-          soundHaptic: true
+          soundHaptic: true,
+          preferredCameraId: ""
         },
         activeDayId: null,
         draftMeter: null,
@@ -1273,25 +1630,29 @@
       let viewingDayId = null;
       let historyMonthCursor = new Date();
       let idbPromise = null;
+
+      // PWA / Service Worker runtime
       let deferredInstallPrompt = null;
-      let confirmResolver = null;
+      let swStatus = "checking"; // checking | ready | unsupported | error
+      let swRegistration = null;
 
       // Scanner runtime
       let scanStream = null;
       let scanTrack = null;
+      let scanSessionToken = 0;
       let torchOn = false;
+      let rearDevices = [];
+      let currentRearIdx = 0;
       let scanStepIndex = 0;
+      let scanTempPhotoDataUrl = null;
+      let scanLastAiResult = null;
+      let scanBusyAi = false;
 
       /* ===========================================================
          UTILITIES
       =========================================================== */
       const $ = (sel) => document.querySelector(sel);
       const $$ = (sel) => Array.from(document.querySelectorAll(sel));
-
-      function cloneObj(obj) {
-        if (typeof structuredClone === "function") return structuredClone(obj);
-        return JSON.parse(JSON.stringify(obj));
-      }
 
       function esc(str) {
         return String(str ?? "")
@@ -1341,33 +1702,55 @@
         return Math.round((n + Number.EPSILON) * 1000) / 1000;
       }
 
+      function stripUnits(raw) {
+        if (raw === null || raw === undefined) return "";
+        return String(raw)
+          .replace(/(kWh|kVArh|kVARh|kvarh|kW|kw|V|A)/gi, "")
+          .replace(/[^\d.,\-]/g, "")
+          .trim();
+      }
+
       function parseNum(raw) {
         if (raw === null || raw === undefined) return NaN;
-        let s = String(raw).trim().replace(/\s+/g, "");
-        // Strip stray unit text like kWh / kVArh / kW from AI outputs
-        s = s.replace(/[^0-9.,-]/g, "");
-        if (!s || s === "-" || s === "." || s === ",") return NaN;
+        let s = stripUnits(raw);
+        if (!s) return NaN;
         if (s.includes(",") && s.includes(".")) {
-          s = s.lastIndexOf(",") > s.lastIndexOf(".")
-            ? s.replace(/\./g, "").replace(",", ".")
-            : s.replace(/,/g, "");
+          if (s.lastIndexOf(",") > s.lastIndexOf(".")) {
+            s = s.replace(/\./g, "").replace(",", ".");
+          } else {
+            s = s.replace(/,/g, "");
+          }
         } else if (s.includes(",")) {
           s = s.replace(",", ".");
         }
         const n = Number(s);
-        return Number.isFinite(n) && n >= 0 ? n : NaN;
+        return Number.isFinite(n) ? n : NaN;
       }
 
       function normalizeInputString(raw, isDemand = false) {
         if (raw === null || raw === undefined) return "";
-        const n = parseNum(raw);
+        let s = stripUnits(raw);
+        if (!s) return "";
+        const n = parseNum(s);
         if (!Number.isFinite(n)) return "";
-        const rounded = round3(n);
         if (isDemand) {
-          const [intP, decP] = rounded.toFixed(3).split(".");
+          const fixed = round3(n).toFixed(3);
+          const [intP, decP] = fixed.split(".");
           return `${intP.padStart(3, "0")}.${decP}`;
         }
-        // Keep clean minimal representation rounded to 3 decimals (e.g. 0, 19319.646, 4495.35)
+        const rounded = round3(n);
+        if (s.includes(",") && !s.includes(".")) s = s.replace(",", ".");
+        else if (s.includes(",") && s.includes(".")) {
+          s = s.lastIndexOf(",") > s.lastIndexOf(".") ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
+        }
+        if (/^\d+(\.\d+)?$/.test(s)) {
+          const parts = s.split(".");
+          if (parts[1] && parts[1].length > 3) {
+            return String(rounded);
+          }
+          const cleanInt = String(parseInt(parts[0], 10));
+          return parts[1] !== undefined ? `${cleanInt}.${parts[1]}` : cleanInt;
+        }
         return String(rounded);
       }
 
@@ -1376,10 +1759,11 @@
         const n = parseNum(valStr);
         if (!Number.isFinite(n)) return String(valStr);
         if (isDemand) {
-          const [intP, decP] = round3(n).toFixed(3).split(".");
+          const fixed = round3(n).toFixed(3);
+          const [intP, decP] = fixed.split(".");
           return `${intP.padStart(3, "0")},${decP}`;
         }
-        return String(round3(n)).replace(".", ",");
+        return normalizeInputString(valStr, false).replace(".", ",");
       }
 
       function computeSumCheck(values) {
@@ -1411,15 +1795,15 @@
         return maxSlot + 1;
       }
 
+      function hasAiConfig() {
+        return Boolean((state.settings.proxyUrl || "").trim() || (state.settings.apiKey || "").trim());
+      }
+
       function activeModelName() {
         if (state.settings.model === "custom" && state.settings.customModel.trim()) {
           return state.settings.customModel.trim();
         }
         return state.settings.model === "custom" ? "gemini-3.5-flash-lite" : (state.settings.model || "gemini-3.5-flash-lite");
-      }
-
-      function hasAiConfigured() {
-        return Boolean((state.settings.proxyUrl || "").trim() || (state.settings.apiKey || "").trim());
       }
 
       function beepFeedback(kind = "ok") {
@@ -1457,70 +1841,37 @@
           el.style.opacity = "0";
           el.style.transition = "opacity 0.25s ease";
           setTimeout(() => el.remove(), 260);
-        }, 3000);
+        }, 2800);
       }
 
-      /* Custom HTML confirmation modal (replaces native browser confirm dialog) */
-      function askConfirm(title, message, options = {}) {
+      /* Custom Confirm Dialog (never blocked by iframe/WebAPK) */
+      function confirmDialog(message, opts = {}) {
         return new Promise((resolve) => {
-          confirmResolver = resolve;
-          $("#confirmTitle").textContent = title || "Onay";
-          $("#confirmMessage").textContent = message || "";
+          const bd = $("#confirmBackdrop");
           const okBtn = $("#confirmOkBtn");
-          okBtn.textContent = options.okText || "Evet";
-          okBtn.className = `btn ${options.tone === "success" ? "btn-success" : (options.tone === "primary" ? "btn-primary" : "btn-danger")}`;
-          $("#confirmCancelBtn").textContent = options.cancelText || "Vazgeç";
-          $("#confirmBackdrop").classList.add("open");
+          const cancelBtn = $("#confirmCancelBtn");
+          $("#confirmTitle").textContent = opts.title || "Onay";
+          $("#confirmMsg").textContent = message;
+          okBtn.textContent = opts.okText || "Onayla";
+          cancelBtn.textContent = opts.cancelText || "İptal";
+          okBtn.className = `btn ${opts.danger ? "btn-danger" : "btn-primary"}`;
+          bd.classList.add("open");
+
+          const cleanup = (val) => {
+            bd.classList.remove("open");
+            okBtn.removeEventListener("click", onOk);
+            cancelBtn.removeEventListener("click", onCancel);
+            bd.removeEventListener("click", onBg);
+            resolve(val);
+          };
+          const onOk = () => cleanup(true);
+          const onCancel = () => cleanup(false);
+          const onBg = (e) => { if (e.target === bd) cleanup(false); };
+
+          okBtn.addEventListener("click", onOk);
+          cancelBtn.addEventListener("click", onCancel);
+          bd.addEventListener("click", onBg);
         });
-      }
-
-      function resolveConfirm(result) {
-        $("#confirmBackdrop").classList.remove("open");
-        if (confirmResolver) {
-          const fn = confirmResolver;
-          confirmResolver = null;
-          fn(Boolean(result));
-        }
-      }
-
-      /* Offline quick glare / darkness / blur detector on captured cutout */
-      function analyzeCanvasQuality(canvas) {
-        try {
-          const w = 160;
-          const h = Math.max(24, Math.round((canvas.height / Math.max(1, canvas.width)) * w));
-          const tmp = document.createElement("canvas");
-          tmp.width = w;
-          tmp.height = h;
-          const tctx = tmp.getContext("2d", { willReadFrequently: true });
-          tctx.drawImage(canvas, 0, 0, w, h);
-          const data = tctx.getImageData(0, 0, w, h).data;
-          const total = w * h;
-          let lumSum = 0;
-          let blown = 0;
-          let edgeSum = 0;
-          let prevLum = 0;
-
-          for (let i = 0; i < total; i++) {
-            const o = i * 4;
-            const r = data[o], g = data[o + 1], b = data[o + 2];
-            const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-            lumSum += lum;
-            if (r > 246 && g > 246 && b > 246) blown++;
-            if (i % w !== 0) edgeSum += Math.abs(lum - prevLum);
-            prevLum = lum;
-          }
-
-          const avgLum = lumSum / total;
-          const blownRatio = blown / total;
-          const avgEdge = edgeSum / Math.max(1, total - h);
-
-          if (blownRatio > 0.28) return { warning: "Yüksek ışık parlaması algılandı. Açıyı hafifçe değiştirip tekrar çekebilirsiniz." };
-          if (avgLum < 38) return { warning: "Kare çok karanlık görünüyor. Flaş açmayı deneyebilirsiniz." };
-          if (avgEdge < 4.5) return { warning: "Görüntü bulanık veya odaksız olabilir. Rakamları kontrol edin." };
-          return { warning: "" };
-        } catch (_) {
-          return { warning: "" };
-        }
       }
 
       /* ===========================================================
@@ -1529,7 +1880,7 @@
       function loadState() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return cloneObj(DEFAULT_STATE);
+          if (!raw) return structuredClone(DEFAULT_STATE);
           const parsed = JSON.parse(raw);
           return {
             settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) },
@@ -1538,7 +1889,7 @@
             days: Array.isArray(parsed.days) ? parsed.days : []
           };
         } catch (_) {
-          return cloneObj(DEFAULT_STATE);
+          return structuredClone(DEFAULT_STATE);
         }
       }
 
@@ -1582,7 +1933,9 @@
             tx.objectStore(DB_STORE).put({ id, dayId, meterId, stepKey, dataUrl, savedAt: Date.now() });
             tx.oncomplete = () => resolve(true);
             tx.onerror = () => resolve(false);
-          } catch (_) { resolve(false); }
+          } catch (_) {
+            resolve(false);
+          }
         });
       }
 
@@ -1595,18 +1948,20 @@
             const req = tx.objectStore(DB_STORE).get(id);
             req.onsuccess = () => resolve(req.result ? req.result.dataUrl : null);
             req.onerror = () => resolve(null);
-          } catch (_) { resolve(null); }
+          } catch (_) {
+            resolve(null);
+          }
         });
       }
 
-      async function deletePhotosByDay(dayId) {
+      async function deletePhotosByIndex(indexName, keyVal) {
         const db = await getIDB();
         if (!db) return 0;
         return new Promise((resolve) => {
           try {
             const tx = db.transaction(DB_STORE, "readwrite");
             const store = tx.objectStore(DB_STORE);
-            const req = store.index("dayId").getAllKeys(dayId);
+            const req = store.index(indexName).getAllKeys(keyVal);
             let count = 0;
             req.onsuccess = () => {
               const keys = req.result || [];
@@ -1615,29 +1970,14 @@
             };
             tx.oncomplete = () => resolve(count);
             tx.onerror = () => resolve(0);
-          } catch (_) { resolve(0); }
+          } catch (_) {
+            resolve(0);
+          }
         });
       }
 
-      async function deletePhotosByMeter(meterId) {
-        const db = await getIDB();
-        if (!db) return 0;
-        return new Promise((resolve) => {
-          try {
-            const tx = db.transaction(DB_STORE, "readwrite");
-            const store = tx.objectStore(DB_STORE);
-            const req = store.index("meterId").getAllKeys(meterId);
-            let count = 0;
-            req.onsuccess = () => {
-              const keys = req.result || [];
-              count = keys.length;
-              keys.forEach((k) => store.delete(k));
-            };
-            tx.oncomplete = () => resolve(count);
-            tx.onerror = () => resolve(0);
-          } catch (_) { resolve(0); }
-        });
-      }
+      const deletePhotosByDay = (dayId) => deletePhotosByIndex("dayId", dayId);
+      const deletePhotosByMeter = (meterId) => deletePhotosByIndex("meterId", meterId);
 
       async function getAllPhotoStats() {
         const db = await getIDB();
@@ -1653,7 +1993,9 @@
               resolve({ count: rows.length, approxMB: +(chars * 0.75 / (1024 * 1024)).toFixed(2) });
             };
             req.onerror = () => resolve({ count: 0, approxMB: 0 });
-          } catch (_) { resolve({ count: 0, approxMB: 0 }); }
+          } catch (_) {
+            resolve({ count: 0, approxMB: 0 });
+          }
         });
       }
 
@@ -1666,7 +2008,9 @@
             tx.objectStore(DB_STORE).clear();
             tx.oncomplete = () => resolve();
             tx.onerror = () => resolve();
-          } catch (_) { resolve(); }
+          } catch (_) {
+            resolve();
+          }
         });
       }
 
@@ -1698,8 +2042,7 @@
           keptDays.push(day);
         }
 
-        const changed = removedDays > 0 || purgedPhotoDays > 0;
-        if (changed) {
+        if (removedDays > 0 || purgedPhotoDays > 0) {
           state.days = keptDays;
           saveState();
           if (showToastIfCleaned) {
@@ -1708,7 +2051,6 @@
         } else if (showToastIfCleaned) {
           toast("Silinecek süresi dolmuş veri yok.", "success");
         }
-        return changed;
       }
 
       function photoTtlText(day) {
@@ -1737,13 +2079,24 @@
       }
 
       /* ===========================================================
-         THEME, NETWORK & NAVIGATION
+         THEME, SYSTEM BARS, PWA SERVICE WORKER & NAVIGATION
       =========================================================== */
+      function updateMetaThemeColor(overrideHex = null) {
+        const meta = $("#metaThemeColor");
+        if (!meta) return;
+        if (overrideHex) {
+          meta.setAttribute("content", overrideHex);
+          return;
+        }
+        const isDark = state.settings.theme === "dark";
+        meta.setAttribute("content", isDark ? "#141e21" : "#ffffff");
+      }
+
       function applyTheme() {
         const theme = state.settings.theme === "dark" ? "dark" : "light";
         document.documentElement.setAttribute("data-theme", theme);
-        const metaTheme = $("#metaThemeColor");
-        if (metaTheme) metaTheme.setAttribute("content", theme === "dark" ? "#0c1315" : "#0f766e");
+        const scannerOpen = $("#scannerOverlay")?.classList.contains("open");
+        updateMetaThemeColor(scannerOpen ? "#070b0d" : null);
         const sun = $("#themeIconSun");
         const moon = $("#themeIconMoon");
         if (sun && moon) {
@@ -1764,7 +2117,67 @@
         const pill = $("#netPill");
         const txt = $("#netPillText");
         pill.className = `net-pill ${online ? "online" : "offline"}`;
-        txt.textContent = online ? (hasAiConfigured() ? "AI Hazır" : "Çevrimiçi") : "Çevrimdışı";
+        txt.textContent = online ? (hasAiConfig() ? "AI Hazır" : "Çevrimiçi") : "Çevrimdışı";
+      }
+
+      function updateSwStatusUi() {
+        const el = $("#drawerSwStatus");
+        if (el) {
+          if (swStatus === "ready") el.textContent = `Çevrimdışı Önbellek Hazır ✓ (v${APP_VERSION})`;
+          else if (swStatus === "unsupported") el.textContent = "Yerel Dosya Modu (HTTPS Gerekir)";
+          else if (swStatus === "error") el.textContent = "Önbellek Hatası (Yenileyin)";
+          else el.textContent = "Çevrimdışı Önbellek Hazırlanıyor...";
+        }
+        if (currentScreen === "settings") renderSettings();
+      }
+
+      function registerServiceWorker() {
+        if (!("serviceWorker" in navigator) || (location.protocol !== "https:" && location.hostname !== "localhost")) {
+          swStatus = "unsupported";
+          updateSwStatusUi();
+          return;
+        }
+        window.addEventListener("load", async () => {
+          try {
+            const reg = await navigator.serviceWorker.register("./sw.js", { scope: "./" });
+            swRegistration = reg;
+
+            if (reg.active && navigator.serviceWorker.controller) {
+              swStatus = "ready";
+              updateSwStatusUi();
+            }
+
+            reg.addEventListener("updatefound", () => {
+              const nw = reg.installing;
+              if (!nw) return;
+              nw.addEventListener("statechange", () => {
+                if (nw.state === "installed") {
+                  if (navigator.serviceWorker.controller) {
+                    nw.postMessage({ type: "SKIP_WAITING" });
+                    toast("Yeni sürüm yüklendi ✓", "success");
+                  } else {
+                    swStatus = "ready";
+                    updateSwStatusUi();
+                    toast("Çevrimdışı önbellek hazır ✓ İnternetsiz yenileyebilirsiniz.", "success");
+                  }
+                }
+              });
+            });
+
+            navigator.serviceWorker.addEventListener("controllerchange", () => {
+              swStatus = "ready";
+              updateSwStatusUi();
+            });
+
+            navigator.serviceWorker.ready.then(() => {
+              swStatus = "ready";
+              updateSwStatusUi();
+            });
+          } catch (_) {
+            swStatus = "error";
+            updateSwStatusUi();
+          }
+        });
       }
 
       function openDrawer() {
@@ -1826,6 +2239,8 @@
           .filter((d) => d.date === todayStr)
           .reduce((sum, d) => sum + d.meters.length, 0);
         const todayMeters = (active && active.date === todayStr ? active.meters.length : 0) + todayEndedMeters;
+
+        const nowDate = new Date();
         const recent = ended.slice(0, 5);
 
         let heroHtml = "";
@@ -1837,18 +2252,18 @@
               <div class="hero-title">${active.meters.length} Sayaç Okundu</div>
               <div class="hero-desc">Tüm kayıtlar cihaz hafızasında güvende. Excel A4 düzeni: ${pages} sayfa.</div>
               <div class="btn-row">
-                <button class="btn btn-white btn-lg" id="homeContinueBtn" type="button">Okumaya Devam Et</button>
-                <button class="btn btn-white-ghost btn-lg" id="homeQuickScanBtn" type="button">+ Yeni Sayaç</button>
+                <button class="btn btn-white btn-lg" id="homeContinueBtn">Okumaya Devam Et</button>
+                <button class="btn btn-white-ghost btn-lg" id="homeQuickScanBtn">+ Yeni Sayaç</button>
               </div>
             </div>
           `;
         } else {
           heroHtml = `
             <div class="card hero-card">
-              <div class="hero-eyebrow">${formatDateLongTR(new Date())}</div>
+              <div class="hero-eyebrow">${formatDateLongTR(nowDate)}</div>
               <div class="hero-title">Bugünkü Okumaya Hazır</div>
               <div class="hero-desc">Günü başlatıp sayaçları sırayla okutabilir veya elle girebilirsiniz. İnternet gerekmez.</div>
-              <button class="btn btn-white btn-lg btn-block" id="homeStartDayBtn" type="button">
+              <button class="btn btn-white btn-lg btn-block" id="homeStartDayBtn">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
                 Günü Başlat
               </button>
@@ -1856,46 +2271,39 @@
           `;
         }
 
-        const installBanner = deferredInstallPrompt ? `
-          <div class="alert alert-success mt-3" style="margin-bottom:0;justify-content:space-between;align-items:center;flex-wrap:wrap;">
-            <div>
-              <strong>Telefona Uygulama Gibi Kur</strong>
-              <div class="text-xs">Ana ekrana ekleyerek uçak modunda bile tek dokunuşla açabilirsiniz.</div>
+        const apiBanner = !hasAiConfig()
+          ? `
+            <div class="alert alert-info mt-3" style="margin-bottom:0;">
+              <div>
+                <strong>AI Okuma Kurulumu:</strong> Gemini API anahtarı henüz girilmemiş. Fotoğraf çekip elle hızlıca yazabilir ya da Ayarlar'dan anahtar ekleyerek otomatik AI okuma açabilirsiniz.
+                <div class="mt-2"><button class="btn btn-xs btn-soft" id="homeGoSettingsBtn">API & Ayarlara Git</button></div>
+              </div>
             </div>
-            <button class="btn btn-xs btn-primary" id="homeInstallBtn" type="button">Kur</button>
-          </div>
-        ` : "";
+          ` : "";
 
-        const apiBanner = !hasAiConfigured() ? `
-          <div class="alert alert-info mt-3" style="margin-bottom:0;">
-            <div>
-              <strong>Bilgi (Prototip Modu):</strong> Gemini API anahtarı henüz girilmemiş. Kamera ile fotoğraf çekip elle hızlıca yazabilir ya da Ayarlar'dan kendi ücretsiz anahtarınızı ekleyerek otomatik AI okuma açabilirsiniz.
-              <div class="mt-2"><button class="btn btn-xs btn-soft" id="homeGoSettingsBtn" type="button">API &amp; Ayarlara Git</button></div>
-            </div>
-          </div>
-        ` : "";
-
-        const recentHtml = recent.length > 0
-          ? recent.map((d) => {
-              const warns = d.meters.filter((m) => {
-                const c = computeSumCheck(m.values);
-                return c.isMismatch || c.hasMissing;
-              }).length;
-              return `
-                <div class="history-row">
-                  <div>
-                    <div class="history-date">${formatDateTR(d.date)} ${d.isSample ? '<span class="badge badge-info">Örnek</span>' : ''}</div>
-                    <div class="text-xs muted">${d.meters.length} sayaç • ${Math.max(1, Math.ceil(d.meters.length / 6))} A4 sayfa</div>
-                  </div>
-                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                    ${warns > 0 ? `<span class="badge badge-warn">${warns} Uyarı</span>` : `<span class="badge badge-success">Doğru</span>`}
-                    <button class="btn btn-xs btn-soft" type="button" data-open-day="${esc(d.id)}">Aç</button>
-                    <button class="btn btn-xs btn-primary" type="button" data-export-day="${esc(d.id)}">Excel</button>
-                  </div>
+        let recentHtml = "";
+        if (recent.length > 0) {
+          recentHtml = recent.map((d) => {
+            const warns = d.meters.filter((m) => {
+              const c = computeSumCheck(m.values);
+              return c.isMismatch || c.hasMissing;
+            }).length;
+            return `
+              <div class="history-row">
+                <div>
+                  <div class="history-date">${formatDateTR(d.date)} ${d.isSample ? '<span class="badge badge-info">Örnek</span>' : ''}</div>
+                  <div class="text-xs muted">${d.meters.length} sayaç • ${Math.max(1, Math.ceil(d.meters.length / 6))} A4 sayfa</div>
                 </div>
-              `;
-            }).join("")
-          : `
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  ${warns > 0 ? `<span class="badge badge-warn">${warns} Uyarı</span>` : `<span class="badge badge-success">Doğru</span>`}
+                  <button class="btn btn-xs btn-soft" data-open-day="${esc(d.id)}">Aç</button>
+                  <button class="btn btn-xs btn-primary" data-export-day="${esc(d.id)}">Excel</button>
+                </div>
+              </div>
+            `;
+          }).join("");
+        } else {
+          recentHtml = `
             <div class="card empty-state">
               <div class="empty-icon">
                 <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -1905,22 +2313,31 @@
               </div>
               <div style="font-weight:700;color:var(--text);">Henüz sonlandırılmış gün yok</div>
               <div class="text-sm mt-2">İsterseniz 6 trafoluk örnek Excel tablosunu yükleyip A4 çıktısını hemen test edebilirsiniz.</div>
-              <button class="btn btn-soft btn-sm mt-3" id="homeLoadSampleBtn" type="button">Örnek 6'lı Gün Yükle (Test)</button>
+              <button class="btn btn-soft btn-sm mt-3" id="homeLoadSampleBtn">Örnek 6'lı Gün Yükle (Test)</button>
             </div>
           `;
+        }
 
         $("#screen-home").innerHTML = `
           ${heroHtml}
           <div class="kpi-grid">
-            <div class="kpi-box"><div class="kpi-val">${todayMeters}</div><div class="kpi-lbl">Bugün Okunan</div></div>
-            <div class="kpi-box"><div class="kpi-val">${total30Meters}</div><div class="kpi-lbl">Son 30 Gün</div></div>
-            <div class="kpi-box"><div class="kpi-val">${ended.length}</div><div class="kpi-lbl">Biten Gün</div></div>
+            <div class="kpi-box">
+              <div class="kpi-val">${todayMeters}</div>
+              <div class="kpi-lbl">Bugün Okunan</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-val">${total30Meters}</div>
+              <div class="kpi-lbl">Son 30 Gün</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-val">${ended.length}</div>
+              <div class="kpi-lbl">Biten Gün</div>
+            </div>
           </div>
-          ${installBanner}
           ${apiBanner}
           <div class="section-label">
             <span>Son Günler</span>
-            ${ended.length > 0 ? `<button class="btn btn-xs btn-soft" id="homeAllHistBtn" type="button">Tümünü Gör</button>` : ""}
+            ${ended.length > 0 ? `<button class="btn btn-xs btn-soft" id="homeAllHistBtn">Tümünü Gör</button>` : ""}
           </div>
           ${recentHtml}
         `;
@@ -1931,7 +2348,6 @@
           navigate("reading");
           setTimeout(() => openScanner(), 80);
         });
-        $("#homeInstallBtn")?.addEventListener("click", triggerInstallPrompt);
         $("#homeGoSettingsBtn")?.addEventListener("click", () => navigate("settings"));
         $("#homeAllHistBtn")?.addEventListener("click", () => navigate("history"));
         $("#homeLoadSampleBtn")?.addEventListener("click", () => loadSampleDay());
@@ -1952,6 +2368,7 @@
         const day = viewingDayId ? getDayById(viewingDayId) : getActiveDay();
 
         if (!day) {
+          const defDate = todayISO();
           container.innerHTML = `
             <div class="page-title-row">
               <div>
@@ -1969,18 +2386,20 @@
               </div>
               <h2 style="margin:6px 0 6px;font-size:20px;">Yeni Okuma Günü Başlat</h2>
               <p class="text-sm muted" style="max-width:340px;margin:0 auto 18px;">
-                Günü başlattığınızda uygulama kapansa veya şarj bitse bile verileriniz cihaz hafızasında güvenle saklanır.
+                Günü başlattığınızda uygulama kapansa, yenilense veya şarj bitse bile verileriniz cihazda güvenle saklanır.
               </p>
               <div class="field" style="max-width:240px;margin:0 auto 16px;text-align:left;">
                 <label for="newDayDate">Okuma Tarihi</label>
-                <input type="date" id="newDayDate" class="input mono" value="${todayISO()}" />
+                <input type="date" id="newDayDate" class="input mono" value="${defDate}" />
               </div>
-              <button class="btn btn-primary btn-lg btn-block" style="max-width:320px;margin:0 auto;" id="startDayBtn" type="button">
+              <button class="btn btn-primary btn-lg btn-block" style="max-width:320px;margin:0 auto;" id="startDayBtn">
                 Günü Başlat
               </button>
             </div>
           `;
-          $("#startDayBtn").addEventListener("click", () => startNewDay($("#newDayDate").value || todayISO()));
+          $("#startDayBtn").addEventListener("click", () => {
+            startNewDay($("#newDayDate").value || todayISO());
+          });
           return;
         }
 
@@ -1988,15 +2407,15 @@
         const pageCount = Math.max(1, Math.ceil(day.meters.length / 6));
         const pendingAiCount = day.meters.reduce((acc, m) => acc + Object.values(m.aiPending || {}).filter(Boolean).length, 0);
 
-        const draftHtml = (state.draftMeter && state.draftMeter.dayId === day.id) ? `
+        const draftHtml = (!isEnded && state.draftMeter && state.draftMeter.dayId === day.id) ? `
           <div class="alert alert-warn" style="justify-content:space-between;align-items:center;flex-wrap:wrap;">
             <div>
               <strong>Yarım kalan sayaç kaydı var!</strong>
               <div class="text-xs">Sıra #${state.draftMeter.slotNo} (${esc(state.draftMeter.defaultName)}) — devam ederseniz kaldığınız adımdan açılır.</div>
             </div>
             <div style="display:flex;gap:6px;">
-              <button class="btn btn-xs btn-primary" id="resumeDraftBtn" type="button">Devam Et</button>
-              <button class="btn btn-xs btn-danger-soft" id="discardDraftBtn" type="button">Sil</button>
+              <button class="btn btn-xs btn-primary" id="resumeDraftBtn">Devam Et</button>
+              <button class="btn btn-xs btn-danger-soft" id="discardDraftBtn">Sil</button>
             </div>
           </div>
         ` : "";
@@ -2007,36 +2426,23 @@
               <strong>Geçmiş Gün Düzenleme Modu</strong>
               <div class="text-xs">30 günlük aktif arşivde. Fotoğraf durumu: <strong>${esc(photoTtlText(day))}</strong></div>
             </div>
-            <button class="btn btn-xs btn-soft" id="backToHistBtn" type="button">← Geçmişe Dön</button>
+            <button class="btn btn-xs btn-soft" id="backToHistBtn">← Geçmişe Dön</button>
           </div>
         ` : "";
 
-        let pendingAiBanner = "";
-        if (pendingAiCount > 0) {
-          if (navigator.onLine && hasAiConfigured()) {
-            pendingAiBanner = `
-              <div class="alert alert-warn" style="justify-content:space-between;align-items:center;flex-wrap:wrap;">
-                <div>
-                  <strong>${pendingAiCount} kare AI okuması bekliyor</strong>
-                  <div class="text-xs">Çevrimdışı çekilen fotoğrafları şimdi Gemini ile okutabilirsiniz.</div>
-                </div>
-                <button class="btn btn-xs btn-primary" id="processPendingAiBtn" type="button">Şimdi AI ile Oku</button>
-              </div>
-            `;
-          } else {
-            pendingAiBanner = `
-              <div class="alert alert-warn">
-                <div>
-                  <strong>${pendingAiCount} kare AI okuması kuyrukta</strong>
-                  <div class="text-xs">${navigator.onLine ? "Otomatik okuma için Ayarlar'dan API anahtarı girin." : "İnternet bağlandığında bu ekrandan tek tuşla okutabilirsiniz."}</div>
-                </div>
-              </div>
-            `;
-          }
-        }
+        const pendingAiBanner = (pendingAiCount > 0 && navigator.onLine && hasAiConfig()) ? `
+          <div class="alert alert-warn" style="justify-content:space-between;align-items:center;flex-wrap:wrap;">
+            <div>
+              <strong>${pendingAiCount} kare AI okuması bekliyor</strong>
+              <div class="text-xs">Çevrimdışı çekilen fotoğrafları şimdi Gemini ile okutabilirsiniz.</div>
+            </div>
+            <button class="btn btn-xs btn-primary" id="processPendingAiBtn">Şimdi AI ile Oku</button>
+          </div>
+        ` : "";
 
-        const metersHtml = day.meters.length === 0
-          ? `
+        let metersHtml = "";
+        if (day.meters.length === 0) {
+          metersHtml = `
             <div class="card empty-state">
               <div class="empty-icon">
                 <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -2047,64 +2453,69 @@
               <div style="font-weight:700;color:var(--text);">Henüz sayaç eklenmedi</div>
               <div class="text-sm mt-2">Yukarıdaki <strong>+ Yeni Sayaç Oku</strong> butonuyla kamerayı açıp T1 → T2 → T3 → T → RI → RC → p sırasıyla okutun.</div>
             </div>
-          `
-          : day.meters.map((m, idx) => {
-              const check = computeSumCheck(m.values);
-              const photoCount = m.photoIds ? Object.keys(m.photoIds).filter((k) => m.photoIds[k]).length : 0;
-              const pendingCount = Object.values(m.aiPending || {}).filter(Boolean).length;
-              const cardClass = (check.isMismatch || check.hasMissing || pendingCount > 0) ? "has-warn" : "all-ok";
+          `;
+        } else {
+          metersHtml = day.meters.map((m, idx) => {
+            const check = computeSumCheck(m.values);
+            const photoCount = m.photoIds ? Object.keys(m.photoIds).filter((k) => m.photoIds[k]).length : 0;
+            const pendingCount = Object.values(m.aiPending || {}).filter(Boolean).length;
+            const cardClass = (check.isMismatch || check.hasMissing || pendingCount > 0) ? "has-warn" : "all-ok";
 
-              const cells = STEPS.map((st) => {
-                const raw = m.values[st.key];
-                const isMiss = raw === "" || raw === null || raw === undefined;
-                const isPend = m.aiPending && m.aiPending[st.key];
-                return `
-                  <div class="val-chip ${isMiss ? "missing" : ""}">
-                    <span class="val-chip-k">${st.label}</span>
-                    <span class="val-chip-v">${isPend ? "AI?" : (isMiss ? "—" : esc(formatTrDisplay(raw, st.isDemand)))}</span>
-                  </div>
-                `;
-              }).join("");
-
-              const sumCell = `
-                <div class="val-chip total-chip" title="T1 + T2 + T3">
-                  <span class="val-chip-k">ΣT</span>
-                  <span class="val-chip-v">${check.sumTri !== null ? esc(formatSumTr(check.sumTri)) : "—"}</span>
-                </div>
-              `;
-
-              let statusBadge = `<span class="badge badge-success">✓ Uyumlu</span>`;
-              if (pendingCount > 0) statusBadge = `<span class="badge badge-warn">${pendingCount} AI Bekliyor</span>`;
-              else if (check.hasMissing) statusBadge = `<span class="badge badge-warn">Eksik Veri</span>`;
-              else if (check.isMismatch) statusBadge = `<span class="badge badge-warn">Fark: ${formatSumTr(check.diff)}</span>`;
-
+            const cells = STEPS.map((st) => {
+              const raw = m.values[st.key];
+              const isMiss = raw === "" || raw === null || raw === undefined;
+              const isPend = m.aiPending && m.aiPending[st.key];
               return `
-                <div class="meter-card ${cardClass}">
-                  <div class="meter-head">
-                    <div>
-                      <div class="meter-name">
-                        <span class="meter-slot">#${m.slotNo || idx + 1}</span>
-                        <span>${esc(m.name)}</span>
-                      </div>
-                      <div class="meter-meta">
-                        <span>${formatDateTR(m.date || day.date)}</span>
-                        ${m.readAt ? `<span>• ${formatTimeTR(m.readAt)}</span>` : ""}
-                        ${photoCount > 0 ? `<span>• 📷 ${photoCount} foto</span>` : ""}
-                      </div>
-                    </div>
-                    ${statusBadge}
-                  </div>
-                  <div class="val-grid">${cells}${sumCell}</div>
-                  <div class="meter-foot">
-                    <span class="text-xs muted">Excel: Sayfa ${Math.floor(idx / 6) + 1}</span>
-                    <div style="display:flex;gap:6px;">
-                      <button class="btn btn-xs btn-soft" type="button" data-edit-meter="${esc(m.id)}">Düzenle</button>
-                      <button class="btn btn-xs btn-danger-soft" type="button" data-del-meter="${esc(m.id)}">Sil</button>
-                    </div>
-                  </div>
+                <div class="val-chip ${isMiss ? "missing" : ""}">
+                  <span class="val-chip-k">${st.label}</span>
+                  <span class="val-chip-v">${isPend ? "AI?" : (isMiss ? "—" : esc(formatTrDisplay(raw, st.isDemand)))}</span>
                 </div>
               `;
             }).join("");
+
+            const sumCell = `
+              <div class="val-chip total-chip" title="T1 + T2 + T3">
+                <span class="val-chip-k">ΣT</span>
+                <span class="val-chip-v">${check.sumTri !== null ? esc(formatSumTr(check.sumTri)) : "—"}</span>
+              </div>
+            `;
+
+            let statusBadge = `<span class="badge badge-success">✓ Uyumlu</span>`;
+            if (pendingCount > 0) statusBadge = `<span class="badge badge-warn">${pendingCount} AI Bekliyor</span>`;
+            else if (check.hasMissing) statusBadge = `<span class="badge badge-warn">Eksik Veri</span>`;
+            else if (check.isMismatch) statusBadge = `<span class="badge badge-warn">Fark: ${formatSumTr(check.diff)}</span>`;
+
+            return `
+              <div class="meter-card ${cardClass}">
+                <div class="meter-head">
+                  <div>
+                    <div class="meter-name">
+                      <span class="meter-slot">#${m.slotNo || idx + 1}</span>
+                      <span>${esc(m.name)}</span>
+                    </div>
+                    <div class="meter-meta">
+                      <span>${formatDateTR(m.date || day.date)}</span>
+                      ${m.readAt ? `<span>• ${formatTimeTR(m.readAt)}</span>` : ""}
+                      ${photoCount > 0 ? `<span>• 📷 ${photoCount} foto</span>` : ""}
+                    </div>
+                  </div>
+                  ${statusBadge}
+                </div>
+                <div class="val-grid">
+                  ${cells}
+                  ${sumCell}
+                </div>
+                <div class="meter-foot">
+                  <span class="text-xs muted">Excel: Sayfa ${Math.floor(idx / 6) + 1}</span>
+                  <div style="display:flex;gap:6px;">
+                    <button class="btn btn-xs btn-soft" data-edit-meter="${esc(m.id)}">Düzenle</button>
+                    <button class="btn btn-xs btn-danger-soft" data-del-meter="${esc(m.id)}">Sil</button>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join("");
+        }
 
         container.innerHTML = `
           ${endedBanner}
@@ -2120,14 +2531,14 @@
           </div>
 
           <div class="btn-row mb-3">
-            <button class="btn btn-primary btn-lg" id="newScanBtn" type="button">
+            <button class="btn btn-primary btn-lg" id="newScanBtn">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
                 <circle cx="12" cy="13" r="4"></circle>
               </svg>
               + Yeni Sayaç Oku
             </button>
-            <button class="btn btn-soft btn-lg" id="manualAddBtn" type="button">Elle Hızlı Ekle</button>
+            <button class="btn btn-soft btn-lg" id="manualAddBtn">Elle Hızlı Ekle</button>
           </div>
 
           <div class="section-label">
@@ -2139,10 +2550,12 @@
 
           <div class="divider"></div>
           <div class="btn-row">
-            <button class="btn btn-soft" id="previewExportBtn" type="button" ${day.meters.length === 0 ? "disabled" : ""}>A4 Önizle / Excel</button>
+            <button class="btn btn-soft" id="previewExportBtn" ${day.meters.length === 0 ? "disabled" : ""}>
+              A4 Önizle / Excel
+            </button>
             ${!isEnded
-              ? `<button class="btn btn-success" id="endDayBtn" type="button">Günü Sonlandır</button>`
-              : `<button class="btn btn-primary" id="endDayExportBtn" type="button" ${day.meters.length === 0 ? "disabled" : ""}>Tekrar Dışa Aktar</button>`}
+              ? `<button class="btn btn-success" id="endDayBtn">Günü Sonlandır</button>`
+              : `<button class="btn btn-primary" id="endDayExportBtn" ${day.meters.length === 0 ? "disabled" : ""}>Tekrar Dışa Aktar</button>`}
           </div>
         `;
 
@@ -2154,14 +2567,15 @@
             renderReading();
           }
         });
-        $("#resumeDraftBtn")?.addEventListener("click", () => openScanner(true, day.id));
+        $("#resumeDraftBtn")?.addEventListener("click", () => openScanner(true));
         $("#discardDraftBtn")?.addEventListener("click", async () => {
-          const ok = await askConfirm("Yarım Kaydı Sil", "Yarım kalan sayaç kaydı ve çekilen fotoğrafları silinsin mi?", { okText: "Sil" });
-          if (!ok) return;
-          if (state.draftMeter?.meterId) await deletePhotosByMeter(state.draftMeter.meterId);
-          state.draftMeter = null;
-          saveState();
-          renderReading();
+          const ok = await confirmDialog("Yarım kalan sayaç kaydı silinsin mi?", { title: "Taslağı Sil", okText: "Sil", danger: true });
+          if (ok) {
+            if (state.draftMeter?.meterId) await deletePhotosByMeter(state.draftMeter.meterId);
+            state.draftMeter = null;
+            saveState();
+            renderReading();
+          }
         });
         $("#processPendingAiBtn")?.addEventListener("click", () => processAllPendingAi(day));
         $("#newScanBtn")?.addEventListener("click", () => openScanner(false, day.id));
@@ -2179,7 +2593,8 @@
       }
 
       function startNewDay(isoDate) {
-        if (getActiveDay()) {
+        const existing = getActiveDay();
+        if (existing) {
           navigate("reading");
           return;
         }
@@ -2215,16 +2630,13 @@
             : `${day.meters.length} sayaçla günü sonlandırıp A4 Excel önizlemesine geçilsin mi?\n\nFotoğraflar 24 saat sonra otomatik silinir, sayısal veriler 30 gün düzenlenebilir kalır.`;
         }
 
-        const ok = await askConfirm("Günü Sonlandır", msg, { okText: "Sonlandır", tone: "success" });
+        const ok = await confirmDialog(msg, { title: "Günü Sonlandır", okText: "Sonlandır" });
         if (!ok) return;
 
-        if (state.draftMeter && state.draftMeter.dayId === day.id) {
-          await deletePhotosByMeter(state.draftMeter.meterId);
-          state.draftMeter = null;
-        }
         day.status = "ended";
         day.endedAt = Date.now();
         if (state.activeDayId === day.id) state.activeDayId = null;
+        if (state.draftMeter && state.draftMeter.dayId === day.id) state.draftMeter = null;
         saveState();
         toast("Gün sonlandırıldı ✓", "success");
         viewingDayId = day.id;
@@ -2237,7 +2649,7 @@
         if (!day) return;
         const m = day.meters.find((x) => x.id === meterId);
         if (!m) return;
-        const ok = await askConfirm("Sayacı Sil", `"${m.name}" kaydı silinsin mi?`, { okText: "Sil" });
+        const ok = await confirmDialog(`"${m.name}" kaydı silinsin mi?`, { title: "Sayacı Sil", okText: "Sil", danger: true });
         if (!ok) return;
         day.meters = day.meters.filter((x) => x.id !== meterId);
         saveState();
@@ -2247,7 +2659,7 @@
       }
 
       /* ===========================================================
-         SCREEN 3: HISTORY
+         SCREEN 3: HISTORY (30 DAYS + 1-31 MONTHLY REPORT)
       =========================================================== */
       function renderHistory() {
         const ended = getEndedDays();
@@ -2288,7 +2700,7 @@
           const iso = `${curY}-${String(curM + 1).padStart(2, "0")}-${String(dayNum).padStart(2, "0")}`;
           const cls = cnt === 0 ? "empty" : (iso === todayIso ? "today" : "");
           return `
-            <div class="day-bar-wrap" data-cal-day="${dayNum}" data-cal-dayid="${esc(dayIdByDate[dayNum] || "")}" title="${dayNum} ${MONTH_NAMES[curM]}: ${cnt} sayaç">
+            <div class="day-bar-wrap" data-cal-day="${dayNum}" data-cal-dayid="${dayIdByDate[dayNum] || ""}" title="${dayNum} ${MONTH_NAMES[curM]}: ${cnt} sayaç">
               <div class="day-bar ${cls}" style="height:${hPct}%"></div>
             </div>
           `;
@@ -2301,41 +2713,39 @@
           const has = cnt > 0;
           const isT = iso === todayIso;
           return `
-            <div class="cal-cell ${has ? "has-data" : ""} ${isT ? "is-today" : ""}" data-cal-day="${dayNum}" data-cal-dayid="${esc(dayIdByDate[dayNum] || "")}">
+            <div class="cal-cell ${has ? "has-data" : ""} ${isT ? "is-today" : ""}" data-cal-day="${dayNum}" data-cal-dayid="${dayIdByDate[dayNum] || ""}">
               <span>${dayNum}</span>
               <span class="cal-cnt">${has ? cnt : "·"}</span>
             </div>
           `;
         }).join("");
 
-        const listHtml = ended.length === 0
-          ? `
-            <div class="card empty-state">
-              <div style="font-weight:700;color:var(--text);">Arşivde henüz biten gün yok</div>
-              <div class="text-sm mt-2">Günü sonlandırdığınızda burada 30 gün boyunca aktif şekilde düzenlenebilir ve dışa aktarılabilir kalır.</div>
-              <button class="btn btn-soft btn-sm mt-3" id="histLoadSampleBtn" type="button">Örnek 6'lı Gün Yükle</button>
+        const listHtml = ended.length === 0 ? `
+          <div class="card empty-state">
+            <div style="font-weight:700;color:var(--text);">Arşivde henüz biten gün yok</div>
+            <div class="text-sm mt-2">Günü sonlandırdığınızda burada 30 gün boyunca aktif şekilde düzenlenebilir ve dışa aktarılabilir kalır.</div>
+            <button class="btn btn-soft btn-sm mt-3" id="histLoadSampleBtn">Örnek 6'lı Gün Yükle</button>
+          </div>
+        ` : ended.map((d) => {
+          const warns = d.meters.filter((m) => {
+            const c = computeSumCheck(m.values);
+            return c.isMismatch || c.hasMissing;
+          }).length;
+          return `
+            <div class="history-row">
+              <div style="min-width:140px;">
+                <div class="history-date">${formatDateTR(d.date)} ${d.isSample ? '<span class="badge badge-info">Örnek</span>' : ''}</div>
+                <div class="text-xs muted">${d.meters.length} sayaç • Foto: ${esc(photoTtlText(d))}</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                ${warns > 0 ? `<span class="badge badge-warn">${warns} Uyarı</span>` : `<span class="badge badge-success">Doğru</span>`}
+                <button class="btn btn-xs btn-soft" data-open-hist="${esc(d.id)}">Düzenle</button>
+                <button class="btn btn-xs btn-primary" data-exp-hist="${esc(d.id)}">Dışa Aktar</button>
+                <button class="btn btn-xs btn-danger-soft" data-del-hist="${esc(d.id)}" title="Günü sil">Sil</button>
+              </div>
             </div>
-          `
-          : ended.map((d) => {
-              const warns = d.meters.filter((m) => {
-                const c = computeSumCheck(m.values);
-                return c.isMismatch || c.hasMissing;
-              }).length;
-              return `
-                <div class="history-row">
-                  <div style="min-width:140px;">
-                    <div class="history-date">${formatDateTR(d.date)} ${d.isSample ? '<span class="badge badge-info">Örnek</span>' : ''}</div>
-                    <div class="text-xs muted">${d.meters.length} sayaç • Foto: ${esc(photoTtlText(d))}</div>
-                  </div>
-                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                    ${warns > 0 ? `<span class="badge badge-warn">${warns} Uyarı</span>` : `<span class="badge badge-success">Doğru</span>`}
-                    <button class="btn btn-xs btn-soft" type="button" data-open-hist="${esc(d.id)}">Düzenle</button>
-                    <button class="btn btn-xs btn-primary" type="button" data-exp-hist="${esc(d.id)}">Dışa Aktar</button>
-                    <button class="btn btn-xs btn-danger-soft" type="button" data-del-hist="${esc(d.id)}" title="Günü sil">Sil</button>
-                  </div>
-                </div>
-              `;
-            }).join("");
+          `;
+        }).join("");
 
         $("#screen-history").innerHTML = `
           <div class="page-title-row">
@@ -2346,18 +2756,27 @@
           </div>
 
           <div class="kpi-grid" style="margin-top:0;margin-bottom:14px;">
-            <div class="kpi-box"><div class="kpi-val">${total30Meters}</div><div class="kpi-lbl">30 Gün Toplam</div></div>
-            <div class="kpi-box"><div class="kpi-val">${ended.length}</div><div class="kpi-lbl">Kayıtlı Gün</div></div>
-            <div class="kpi-box"><div class="kpi-val">${monthTotal}</div><div class="kpi-lbl">${MONTH_NAMES[curM]} Toplam</div></div>
+            <div class="kpi-box">
+              <div class="kpi-val">${total30Meters}</div>
+              <div class="kpi-lbl">30 Gün Toplam</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-val">${ended.length}</div>
+              <div class="kpi-lbl">Kayıtlı Gün</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-val">${monthTotal}</div>
+              <div class="kpi-lbl">${MONTH_NAMES[curM]} Toplam</div>
+            </div>
           </div>
 
           <div class="card">
             <div class="month-nav">
-              <button class="icon-btn" id="prevMonthBtn" type="button" aria-label="Önceki ay">
+              <button class="icon-btn" id="prevMonthBtn" aria-label="Önceki ay">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 18l-6-6 6-6"></path></svg>
               </button>
               <div class="month-title">${MONTH_NAMES[curM]} ${curY} (1–${daysInMonth} Gün Raporu)</div>
-              <button class="icon-btn" id="nextMonthBtn" type="button" aria-label="Sonraki ay">
+              <button class="icon-btn" id="nextMonthBtn" aria-label="Sonraki ay">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 18l6-6-6-6"></path></svg>
               </button>
             </div>
@@ -2410,15 +2829,13 @@
             const id = btn.dataset.delHist;
             const d = getDayById(id);
             if (!d) return;
-            const ok = await askConfirm(
-              "Günü Sil",
+            const ok = await confirmDialog(
               `${formatDateTR(d.date)} gününe ait ${d.meters.length} sayaç kaydı kalıcı olarak silinsin mi?`,
-              { okText: "Sil" }
+              { title: "Günü Sil", okText: "Sil", danger: true }
             );
             if (!ok) return;
             await deletePhotosByDay(id);
             state.days = state.days.filter((x) => x.id !== id);
-            if (state.draftMeter && state.draftMeter.dayId === id) state.draftMeter = null;
             saveState();
             toast("Gün kaydı silindi.");
             renderHistory();
@@ -2437,18 +2854,38 @@
         } catch (_) {}
 
         const s = state.settings;
-        const isPwaInstalled = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+        const swBadge = swStatus === "ready"
+          ? `<span class="badge badge-success">Hazır ✓ (v${APP_VERSION})</span>`
+          : (swStatus === "unsupported"
+            ? `<span class="badge badge-warn">HTTPS Gerekir</span>`
+            : `<span class="badge badge-warn">Bekliyor</span>`);
 
         $("#screen-settings").innerHTML = `
           <div class="page-title-row">
             <div>
-              <h1 class="page-title">Ayarlar &amp; Hakkında</h1>
-              <p class="page-sub">Görünüm, AI bağlantısı, depolama ve yol haritası</p>
+              <h1 class="page-title">Ayarlar & Hakkında</h1>
+              <p class="page-sub">Görünüm, çevrimdışı durum, AI bağlantısı ve depolama</p>
             </div>
           </div>
 
           <div class="card">
-            <h3 style="margin:0 0 8px;font-size:16px;">Görünüm &amp; Geri Bildirim</h3>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+              <h3 style="margin:0;font-size:16px;">Çevrimdışı PWA Durumu</h3>
+              ${swBadge}
+            </div>
+            <div class="text-xs muted" style="line-height:1.5;margin-bottom:10px;">
+              ${swStatus === "ready"
+                ? "Uygulama telefonunuza önbelleklendi. Bodrumda internet çekmezken sayfayı yenileseniz bile açılır ve kayıtlı verileriniz korunur."
+                : "İnternet varken sayfayı 1 kez yenilediğinizde çevrimdışı önbellek otomatik aktif olur."}
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-soft btn-sm" id="recacheBtn">Önbelleği Yenile</button>
+              ${deferredInstallPrompt ? `<button class="btn btn-primary btn-sm" id="pwaInstallBtn">Ana Ekrana Ekle</button>` : ""}
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 style="margin:0 0 8px;font-size:16px;">Görünüm & Geri Bildirim</h3>
             <div class="switch-row">
               <div>
                 <div style="font-weight:700;font-size:14.5px;">Koyu Tema</div>
@@ -2469,45 +2906,38 @@
                 <span class="slider"></span>
               </label>
             </div>
-            ${deferredInstallPrompt && !isPwaInstalled ? `
-              <div class="mt-2">
-                <button class="btn btn-primary btn-sm btn-block" id="settingsInstallBtn" type="button">Ana Ekrana Ekle (Uygulama Gibi Kur)</button>
-              </div>
-            ` : ""}
           </div>
 
           <div class="card">
             <h3 style="margin:0 0 4px;font-size:16px;">Gemini AI Ayarları</h3>
             <p class="text-xs muted" style="margin:0 0 12px;">
-              Güvenlik nedeniyle API anahtarı asla kaynak koduna gömülmez; yalnızca bu cihazda saklanır. Çoklu kullanıcıya açarken aşağıdaki <strong>Proxy URL</strong> (Cloudflare Worker) alanını kullanın.
+              Anahtar yalnızca bu cihazda saklanır. İleride çoklu kullanıcıya geçildiğinde Ortak Proxy URL (Cloudflare Worker) girilerek anahtarsız çalışır.
             </p>
             <div class="field">
-              <label for="setApiKey">Gemini API Anahtarı (aistudio.google.com/apikey)</label>
+              <label for="setApiKey">Gemini API Anahtarı (AQ. veya AIza...)</label>
               <div style="display:flex;gap:6px;">
-                <input type="password" id="setApiKey" class="input mono" placeholder="AQ... veya AIza..." value="${esc(s.apiKey)}" autocomplete="off" />
+                <input type="password" id="setApiKey" class="input mono" placeholder="AQ... veya AIza..." value="${esc(s.apiKey)}" />
                 <button class="btn btn-soft btn-sm" id="toggleKeyVisBtn" type="button">Göster</button>
               </div>
-              <div class="hint">Google AI Studio'dan alınan yeni anahtarlar <strong>AQ.</strong> ile başlar (eski anahtarlar AIza...).</div>
+            </div>
+            <div class="field">
+              <label for="setProxyUrl">Ortak Proxy URL (Opsiyonel — Faz 2 Worker)</label>
+              <input type="url" id="setProxyUrl" class="input mono" placeholder="https://sayac-proxy.kullanici.workers.dev" value="${esc(s.proxyUrl || "")}" />
             </div>
             <div class="field">
               <label for="setModel">Gemini Modeli</label>
               <select id="setModel" class="select">
-                <option value="gemini-3.5-flash-lite" ${s.model === "gemini-3.5-flash-lite" ? "selected" : ""}>gemini-3.5-flash-lite (Önerilen • Hızlı &amp; Ücretsiz Katman)</option>
-                <option value="gemini-3.1-flash-lite" ${s.model === "gemini-3.1-flash-lite" ? "selected" : ""}>gemini-3.1-flash-lite (Ultra Hızlı • Ücretsiz Katman)</option>
-                <option value="gemini-3.8-flash" ${s.model === "gemini-3.8-flash" ? "selected" : ""}>gemini-3.8-flash (Yüksek Doğruluk • Ücretsiz Katman)</option>
-                <option value="gemini-4-hydrogen" ${s.model === "gemini-4-hydrogen" ? "selected" : ""}>gemini-4-hydrogen (Gemini 4 • Ücretsiz Katman)</option>
-                <option value="gemini-3.6-flash" ${s.model === "gemini-3.6-flash" ? "selected" : ""}>gemini-3.6-flash (Dengeli • Ücretsiz Katman)</option>
+                <option value="gemini-3.5-flash-lite" ${s.model === "gemini-3.5-flash-lite" ? "selected" : ""}>gemini-3.5-flash-lite (Önerilen • Hızlı & Ücretsiz Katman)</option>
+                <option value="gemini-3.1-flash-lite" ${s.model === "gemini-3.1-flash-lite" ? "selected" : ""}>gemini-3.1-flash-lite (Hafif & Hızlı)</option>
+                <option value="gemini-3.8-flash" ${s.model === "gemini-3.8-flash" ? "selected" : ""}>gemini-3.8-flash (Yüksek Doğruluk)</option>
+                <option value="gemini-4-hydrogen" ${s.model === "gemini-4-hydrogen" ? "selected" : ""}>gemini-4-hydrogen (Yeni Nesil)</option>
+                <option value="gemini-3.6-flash" ${s.model === "gemini-3.6-flash" ? "selected" : ""}>gemini-3.6-flash (Dengeli)</option>
                 <option value="custom" ${s.model === "custom" ? "selected" : ""}>Özel model adı...</option>
               </select>
             </div>
             <div class="field" id="customModelWrap" style="display:${s.model === "custom" ? "block" : "none"}">
               <label for="setCustomModel">Özel Model Kodu</label>
-              <input type="text" id="setCustomModel" class="input mono" placeholder="örn: gemini-3.8-flash" value="${esc(s.customModel)}" />
-            </div>
-            <div class="field">
-              <label for="setProxyUrl">Ortak Proxy URL (İsteğe bağlı • Faz 2 Cloudflare Worker)</label>
-              <input type="url" id="setProxyUrl" class="input mono" placeholder="https://sayac-proxy.kullanici.workers.dev" value="${esc(s.proxyUrl || "")}" />
-              <div class="hint">Bu alan doldurulursa API anahtarı sunucuda gizli durur; telefonlarda anahtar gerekmez.</div>
+              <input type="text" id="setCustomModel" class="input mono" placeholder="örn: gemini-3.5-flash-lite" value="${esc(s.customModel)}" />
             </div>
             <div class="switch-row">
               <div>
@@ -2520,50 +2950,74 @@
               </label>
             </div>
             <div class="btn-row mt-2">
-              <button class="btn btn-primary btn-sm" id="saveAiSettingsBtn" type="button">Kaydet</button>
-              <button class="btn btn-soft btn-sm" id="testApiBtn" type="button">Bağlantıyı Test Et</button>
+              <button class="btn btn-primary btn-sm" id="saveAiSettingsBtn">Kaydet</button>
+              <button class="btn btn-soft btn-sm" id="testApiBtn">Bağlantıyı Test Et</button>
             </div>
             <div id="apiTestResult" class="mt-2"></div>
           </div>
 
           <div class="card">
-            <h3 style="margin:0 0 8px;font-size:16px;">Hafıza &amp; Yedekleme</h3>
+            <h3 style="margin:0 0 8px;font-size:16px;">Hafıza & Yedekleme</h3>
             <div class="text-sm muted" style="line-height:1.6;">
               <div>• Kayıtlı Gün Sayısı: <strong>${state.days.length}</strong> (Son 30 gün tutulur)</div>
               <div>• Cihazdaki Fotoğraf: <strong>${pStats.count} adet</strong> (~${pStats.approxMB} MB) — gün bitiminden 24 saat sonra silinir</div>
               <div>• Kalıcı Depolama İzni: <strong>${isPersisted ? "Aktif ✓" : "Tarayıcı yönetimli"}</strong></div>
-              <div>• Uygulama Modu: <strong>${isPwaInstalled ? "Kurulu PWA ✓" : "Tarayıcı"}</strong></div>
             </div>
             <div class="btn-row mt-3">
-              <button class="btn btn-soft btn-sm" id="backupJsonBtn" type="button">Yedek İndir (JSON)</button>
-              <button class="btn btn-soft btn-sm" id="restoreJsonBtn" type="button">Yedekten Yükle</button>
+              <button class="btn btn-soft btn-sm" id="backupJsonBtn">Yedek İndir (JSON)</button>
+              <button class="btn btn-soft btn-sm" id="restoreJsonBtn">Yedekten Yükle</button>
             </div>
             <div class="btn-row mt-2">
-              <button class="btn btn-soft btn-sm" id="runCleanupNowBtn" type="button">Temizliği Kontrol Et</button>
-              <button class="btn btn-soft btn-sm" id="settingsSampleBtn" type="button">Örnek 6'lı Gün Yükle</button>
+              <button class="btn btn-soft btn-sm" id="runCleanupNowBtn">Temizliği Kontrol Et</button>
+              <button class="btn btn-soft btn-sm" id="settingsSampleBtn">Örnek 6'lı Gün Yükle</button>
             </div>
             <div class="mt-2">
-              <button class="btn btn-danger-soft btn-sm btn-block" id="resetAllBtn" type="button">Tüm Verileri Sıfırla</button>
+              <button class="btn btn-danger-soft btn-sm btn-block" id="resetAllBtn">Tüm Verileri Sıfırla</button>
             </div>
           </div>
 
           <div class="card">
-            <h3 style="margin:0 0 8px;font-size:16px;">Hakkında &amp; Ürün Yol Haritası</h3>
+            <h3 style="margin:0 0 8px;font-size:16px;">Hakkında & Ürün Yol Haritası</h3>
             <p class="text-sm muted" style="margin:0 0 10px;">
-              Sayaç Okuyucu v1.1, GitHub Pages üzerinden HTTPS kamera + çevrimdışı PWA desteğiyle çalışan saha prototipidir:
+              Sayaç Okuyucu v${APP_VERSION}, sahada çevrimdışı çalışan elektrik sayaç okuma uygulamasıdır.
             </p>
-            <div class="roadmap-item"><span>⚡ Elektrik Sayaçları (T1, T2, T3, T, RI, RC, p)</span><span class="badge badge-success">Aktif</span></div>
-            <div class="roadmap-item"><span>🔥 Doğalgaz Sayaçları</span><span class="badge badge-neutral">Yakında</span></div>
-            <div class="roadmap-item"><span>💧 Su Sayaçları</span><span class="badge badge-neutral">Yakında</span></div>
-            <div class="divider"></div>
-            <div class="text-xs muted" style="line-height:1.55;">
-              <strong>Faz 2 (Binlerce Kullanıcıya Açılış):</strong><br/>
-              • Tek merkezli <strong>Cloudflare Worker</strong> proxy sunucusuyla gizli API anahtarı &amp; sıfır kullanıcı ayarı<br/>
-              • 7 kareyi tek kolajda göndererek ~7 kat hız ve maliyet avantajı<br/>
-              • Kişi bazlı izole veriler ve çoklu sektör şablonları (Elektrik / Gaz / Su)
+            <div class="roadmap-item">
+              <span>⚡ Elektrik Sayaçları (T1, T2, T3, T, RI, RC, p)</span>
+              <span class="badge badge-success">Aktif</span>
+            </div>
+            <div class="roadmap-item">
+              <span>🔥 Doğalgaz Sayaçları</span>
+              <span class="badge badge-neutral">Yakında</span>
+            </div>
+            <div class="roadmap-item">
+              <span>💧 Su Sayaçları</span>
+              <span class="badge badge-neutral">Yakında</span>
             </div>
           </div>
         `;
+
+        $("#recacheBtn")?.addEventListener("click", async () => {
+          if (!navigator.onLine) {
+            toast("Önbelleği yenilemek için internet bağlantısı gerekir.", "warn");
+            return;
+          }
+          if (swRegistration) {
+            await swRegistration.update().catch(() => {});
+            swRegistration.active?.postMessage({ type: "RECACHE_ALL" });
+            toast("Çevrimdışı önbellek güncellendi ✓", "success");
+          } else {
+            toast("Sayfa yenilenerek önbellek kuruluyor...");
+            location.reload();
+          }
+        });
+
+        $("#pwaInstallBtn")?.addEventListener("click", async () => {
+          if (!deferredInstallPrompt) return;
+          deferredInstallPrompt.prompt();
+          await deferredInstallPrompt.userChoice;
+          deferredInstallPrompt = null;
+          renderSettings();
+        });
 
         $("#setDarkTheme").addEventListener("change", (e) => {
           state.settings.theme = e.target.checked ? "dark" : "light";
@@ -2574,7 +3028,6 @@
           state.settings.soundHaptic = e.target.checked;
           saveState();
         });
-        $("#settingsInstallBtn")?.addEventListener("click", triggerInstallPrompt);
         $("#toggleKeyVisBtn").addEventListener("click", () => {
           const inp = $("#setApiKey");
           const isPwd = inp.type === "password";
@@ -2586,7 +3039,7 @@
         });
         $("#saveAiSettingsBtn").addEventListener("click", () => {
           state.settings.apiKey = $("#setApiKey").value.trim();
-          state.settings.proxyUrl = $("#setProxyUrl").value.trim().replace(/\/+$/, "");
+          state.settings.proxyUrl = $("#setProxyUrl").value.trim();
           state.settings.model = $("#setModel").value;
           state.settings.customModel = $("#setCustomModel").value.trim();
           state.settings.autoApprove = $("#setAutoApprove").checked;
@@ -2603,20 +3056,14 @@
         });
         $("#settingsSampleBtn").addEventListener("click", () => loadSampleDay());
         $("#resetAllBtn").addEventListener("click", async () => {
-          const ok1 = await askConfirm("Tüm Verileri Sıfırla", "TÜM günler, sayaçlar ve fotoğraflar silinecek. Emin misiniz?", { okText: "Devam Et" });
+          const ok1 = await confirmDialog("TÜM günler, sayaçlar ve fotoğraflar silinecek. Emin misiniz?", { title: "Tüm Verileri Sıfırla", okText: "Devam Et", danger: true });
           if (!ok1) return;
-          const ok2 = await askConfirm("Son Onay", "Bu işlem geri alınamaz! Tüm cihaz kayıtları silinsin mi?", { okText: "Evet, Sıfırla" });
+          const ok2 = await confirmDialog("Son onay: Bu işlem geri alınamaz!", { title: "Kalıcı Silme", okText: "Evet, Sıfırla", danger: true });
           if (!ok2) return;
           await clearAllPhotos();
-          const kept = {
-            theme: state.settings.theme,
-            apiKey: state.settings.apiKey,
-            proxyUrl: state.settings.proxyUrl,
-            model: state.settings.model,
-            customModel: state.settings.customModel
-          };
-          state = cloneObj(DEFAULT_STATE);
-          Object.assign(state.settings, kept);
+          const savedSettings = { ...state.settings };
+          state = structuredClone(DEFAULT_STATE);
+          state.settings = savedSettings;
           viewingDayId = null;
           saveState();
           toast("Tüm veriler sıfırlandı.");
@@ -2624,65 +3071,59 @@
         });
       }
 
-      async function callGeminiRequest(bodyObj, overrideOpts = {}) {
-        const proxyUrl = (overrideOpts.proxyUrl !== undefined ? overrideOpts.proxyUrl : (state.settings.proxyUrl || "")).trim().replace(/\/+$/, "");
-        const key = (overrideOpts.apiKey !== undefined ? overrideOpts.apiKey : (state.settings.apiKey || "")).trim();
-        const model = overrideOpts.model || activeModelName();
+      async function callGeminiEndpoint(payload, override = {}) {
+        const proxy = (override.proxyUrl !== undefined ? override.proxyUrl : state.settings.proxyUrl || "").trim();
+        const key = (override.apiKey !== undefined ? override.apiKey : state.settings.apiKey || "").trim();
+        const model = override.model || activeModelName();
 
-        if (proxyUrl) {
-          return fetch(proxyUrl, {
+        if (proxy) {
+          return fetch(proxy, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ model, payload: bodyObj })
+            body: JSON.stringify({ model, ...payload })
           });
         }
-        return fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(bodyObj)
-          }
-        );
+        return fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
       }
 
       async function testGeminiApi() {
         const key = $("#setApiKey").value.trim();
-        const proxyUrl = $("#setProxyUrl").value.trim().replace(/\/+$/, "");
+        const proxyUrl = $("#setProxyUrl").value.trim();
         const modelSel = $("#setModel").value;
         const model = modelSel === "custom" ? ($("#setCustomModel").value.trim() || "gemini-3.5-flash-lite") : modelSel;
         const resBox = $("#apiTestResult");
 
         if (!key && !proxyUrl) {
-          resBox.innerHTML = `<div class="alert alert-warn" style="margin:0;">Önce API anahtarınızı veya Proxy URL adresinizi girin.</div>`;
+          resBox.innerHTML = `<div class="alert alert-warn" style="margin:0;">Önce API anahtarınızı veya Proxy URL'yi girin.</div>`;
           return;
         }
         if (!navigator.onLine) {
           resBox.innerHTML = `<div class="alert alert-warn" style="margin:0;">İnternet bağlantısı yok.</div>`;
           return;
         }
-
         resBox.innerHTML = `<div class="alert alert-info" style="margin:0;align-items:center;"><div class="spinner" style="width:18px;height:18px;"></div> Test ediliyor (${esc(model)})...</div>`;
         try {
-          const resp = await callGeminiRequest(
-            {
-              contents: [{ parts: [{ text: 'Sadece {"ok":true} döndür.' }] }],
-              generationConfig: { responseMimeType: "application/json" }
-            },
-            { apiKey: key, proxyUrl, model }
-          );
+          const resp = await callGeminiEndpoint({
+            contents: [{ parts: [{ text: 'Sadece {"ok":true} döndür.' }] }],
+            generationConfig: { responseMimeType: "application/json" }
+          }, { apiKey: key, proxyUrl, model });
+
           if (!resp.ok) {
             const errTxt = await resp.text();
             throw new Error(`HTTP ${resp.status}: ${errTxt.slice(0, 180)}`);
           }
-          resBox.innerHTML = `<div class="alert alert-success" style="margin:0;"><strong>Bağlantı başarılı!</strong> Model: ${esc(model)}${proxyUrl ? " (Proxy üzerinden)" : ""} çalışıyor.</div>`;
+          resBox.innerHTML = `<div class="alert alert-success" style="margin:0;"><strong>Bağlantı başarılı!</strong> Model: ${esc(model)} çalışıyor.</div>`;
         } catch (err) {
           resBox.innerHTML = `<div class="alert alert-danger" style="margin:0;"><strong>Hata:</strong> ${esc(err.message)}</div>`;
         }
       }
 
       /* ===========================================================
-         GUIDED RECTANGULAR CAMERA SCANNER
+         GUIDED RECTANGULAR CAMERA SCANNER + SMART FLASH/LENS
       =========================================================== */
       async function openScanner(resume = false, targetDayId = null) {
         const day = targetDayId ? getDayById(targetDayId) : (viewingDayId ? getDayById(viewingDayId) : getActiveDay());
@@ -2691,9 +3132,7 @@
           return;
         }
 
-        if (resume && state.draftMeter && state.draftMeter.dayId === day.id) {
-          // Keep existing draft
-        } else {
+        if (!(resume && state.draftMeter && state.draftMeter.dayId === day.id)) {
           const slotNo = getNextSlotNo(day);
           state.draftMeter = {
             meterId: uid("m"),
@@ -2718,100 +3157,235 @@
 
         $("#scannerOverlay").classList.add("open");
         document.body.style.overflow = "hidden";
+        updateMetaThemeColor("#070b0d");
         hideScanPanels();
         renderScanHeader();
 
-        if (scanStepIndex >= STEPS.length) openScanFinishPanel();
-        else await startCameraStream();
+        if (scanStepIndex >= STEPS.length) {
+          openScanFinishPanel();
+        } else {
+          await startCameraStream();
+        }
       }
 
       function closeScanner() {
+        scanSessionToken++;
         stopCameraStream();
         $("#scannerOverlay").classList.remove("open");
         document.body.style.overflow = "";
+        updateMetaThemeColor(null);
         hideScanPanels();
         renderCurrentScreen();
       }
 
-      async function startCameraStream() {
+      function setTorchVisual(isOn) {
+        torchOn = Boolean(isOn);
+        const btn = $("#torchBtn");
+        const lbl = $("#torchLbl");
+        if (btn) btn.classList.toggle("torch-active", torchOn);
+        if (lbl) lbl.textContent = torchOn ? "Açık" : "Flaş";
+      }
+
+      async function refreshRearDeviceList() {
+        try {
+          if (!navigator.mediaDevices?.enumerateDevices) return;
+          const all = await navigator.mediaDevices.enumerateDevices();
+          const vids = all.filter((d) => d.kind === "videoinput");
+          const nonFront = vids.filter((d) => !/front|ön|user|selfie/i.test(d.label || ""));
+          rearDevices = nonFront.length > 0 ? nonFront : vids;
+          const curId = scanTrack?.getSettings?.()?.deviceId;
+          const idx = rearDevices.findIndex((d) => d.deviceId === curId);
+          currentRearIdx = idx >= 0 ? idx : 0;
+
+          const lensBtn = $("#switchLensBtn");
+          if (lensBtn) {
+            lensBtn.classList.toggle("show", rearDevices.length > 1);
+            $("#lensLbl").textContent = `Lens ${currentRearIdx + 1}/${rearDevices.length}`;
+          }
+        } catch (_) {}
+      }
+
+      async function startCameraStream(forceDeviceId = null) {
         const fallback = $("#camFallbackBox");
         const video = $("#scanVideo");
-        if (scanStream) {
+        if (scanStream && !forceDeviceId) {
           fallback.classList.remove("show");
           $("#scanMaskWrap").style.display = "flex";
           return;
         }
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          $("#camFallbackReason").textContent = "Tarayıcı canlı kamera erişimini desteklemiyor (dosya:// üzerinden açıldığında olur). GitHub Pages HTTPS linkinden açarak canlı dikdörtgen kamerayı kullanabilirsiniz.";
+          $("#camFallbackReason").textContent = "Tarayıcı canlı kamera erişimini desteklemiyor. Telefon kamerası ile fotoğraf çekerek devam edebilirsiniz.";
           fallback.classList.add("show");
           $("#scanMaskWrap").style.display = "none";
           return;
         }
-        try {
-          const stream = await navigator.mediaDevices.getUserMedia({
-            video: {
-              facingMode: { ideal: "environment" },
-              width: { ideal: 1920 },
-              height: { ideal: 1080 }
-            },
-            audio: false
-          });
-          // Guard against user closing scanner while permission prompt was open
-          if (!$("#scannerOverlay").classList.contains("open")) {
-            stream.getTracks().forEach((t) => t.stop());
-            return;
+
+        const myToken = ++scanSessionToken;
+        if (forceDeviceId) stopCameraStream();
+
+        const targetId = forceDeviceId || state.settings.preferredCameraId || "";
+        const tryList = [];
+        if (targetId) {
+          tryList.push({ video: { deviceId: { exact: targetId }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+        }
+        tryList.push({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+        tryList.push({ video: { facingMode: "environment" }, audio: false });
+        tryList.push({ video: true, audio: false });
+
+        let stream = null;
+        let lastErr = null;
+        for (const constraints of tryList) {
+          try {
+            stream = await navigator.mediaDevices.getUserMedia(constraints);
+            break;
+          } catch (err) {
+            lastErr = err;
           }
-          scanStream = stream;
-          video.srcObject = scanStream;
-          await video.play().catch(() => {});
-          scanTrack = scanStream.getVideoTracks()[0] || null;
-          const caps = scanTrack && scanTrack.getCapabilities ? scanTrack.getCapabilities() : {};
-          const torchBtn = $("#torchBtn");
-          torchOn = false;
-          $("#torchLbl").textContent = "Flaş";
-          torchBtn.style.color = "#fff";
-          if (caps && caps.torch) {
-            torchBtn.style.opacity = "1";
-            torchBtn.disabled = false;
-          } else {
-            torchBtn.style.opacity = "0.4";
-            torchBtn.disabled = true;
-          }
-          fallback.classList.remove("show");
-          $("#scanMaskWrap").style.display = "flex";
-        } catch (err) {
-          $("#camFallbackReason").textContent = `Kamera izni alınamadı (${err.name || "hata"}). Tarayıcı site izinlerinden kamerayı açabilir, kameradan fotoğraf çekebilir veya elle girebilirsiniz.`;
+        }
+
+        // If user closed scanner while permission dialog was open, stop immediately!
+        if (myToken !== scanSessionToken) {
+          if (stream) stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
+
+        if (!stream) {
+          $("#camFallbackReason").textContent = `Kamera izni alınamadı (${lastErr?.name || "hata"}). Telefon kamerası ile fotoğraf çekebilir veya elle girebilirsiniz.`;
           fallback.classList.add("show");
           $("#scanMaskWrap").style.display = "none";
+          return;
         }
+
+        scanStream = stream;
+        scanTrack = stream.getVideoTracks()[0] || null;
+        video.srcObject = scanStream;
+        await video.play().catch(() => {});
+
+        setTorchVisual(false);
+        $("#torchBtn").disabled = false;
+        $("#torchBtn").style.opacity = "1";
+        fallback.classList.remove("show");
+        $("#scanMaskWrap").style.display = "flex";
+
+        await refreshRearDeviceList();
       }
 
       function stopCameraStream() {
+        if (scanTrack && torchOn) {
+          try { scanTrack.applyConstraints({ advanced: [{ torch: false }] }).catch(() => {}); } catch (_) {}
+        }
         if (scanStream) {
           scanStream.getTracks().forEach((t) => t.stop());
           scanStream = null;
           scanTrack = null;
         }
-        torchOn = false;
-        const torchBtn = $("#torchBtn");
-        if (torchBtn) {
-          $("#torchLbl").textContent = "Flaş";
-          torchBtn.style.color = "#fff";
-        }
+        setTorchVisual(false);
         const v = $("#scanVideo");
         if (v) v.srcObject = null;
       }
 
-      async function toggleTorch() {
-        if (!scanTrack || !scanTrack.applyConstraints) return;
+      async function applyTorchToTrack(track, turnOn) {
+        if (!track || !track.applyConstraints) return false;
         try {
-          torchOn = !torchOn;
-          await scanTrack.applyConstraints({ advanced: [{ torch: torchOn }] });
-          $("#torchLbl").textContent = torchOn ? "Açık" : "Flaş";
-          $("#torchBtn").style.color = torchOn ? "#fde047" : "#fff";
+          await track.applyConstraints({ advanced: [{ torch: turnOn }] });
+          return true;
         } catch (_) {
-          toast("Bu cihazda flaş kontrolü desteklenmiyor.", "warn");
+          try {
+            await track.applyConstraints({ torch: turnOn });
+            return true;
+          } catch (_) {
+            return false;
+          }
         }
+      }
+
+      async function toggleTorch() {
+        if (!scanTrack) {
+          toast("Önce canlı kameranın açık olması gerekir.", "warn");
+          return;
+        }
+        const nextState = !torchOn;
+
+        // 1) Try current active lens first
+        if (await applyTorchToTrack(scanTrack, nextState)) {
+          setTorchVisual(nextState);
+          const curId = scanTrack.getSettings?.()?.deviceId;
+          if (nextState && curId) {
+            state.settings.preferredCameraId = curId;
+            saveState();
+          }
+          return;
+        }
+
+        // 2) Current rear lens didn't support torch (common on multi-lens phones like Galaxy A55).
+        //    Probe other rear cameras to find the main flash-enabled lens and switch automatically!
+        if (nextState) {
+          toast("Flaş destekleyen ana lens aranıyor...");
+          await refreshRearDeviceList();
+          const curId = scanTrack.getSettings?.()?.deviceId;
+
+          // Release current track before opening another camera on Android (some phones lock Camera2 to 1 active stream)
+          const oldStream = scanStream;
+          if (oldStream) oldStream.getTracks().forEach((t) => t.stop());
+          scanStream = null;
+          scanTrack = null;
+
+          let found = false;
+          for (let i = 0; i < rearDevices.length; i++) {
+            const dev = rearDevices[i];
+            if (dev.deviceId === curId) continue;
+            try {
+              const testStream = await navigator.mediaDevices.getUserMedia({
+                video: { deviceId: { exact: dev.deviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+                audio: false
+              });
+              const testTrack = testStream.getVideoTracks()[0];
+              // Brief pause for Camera2 capabilities to populate
+              await new Promise((r) => setTimeout(r, 180));
+              const caps = testTrack.getCapabilities ? testTrack.getCapabilities() : {};
+              if (caps.torch && (await applyTorchToTrack(testTrack, true))) {
+                scanStream = testStream;
+                scanTrack = testTrack;
+                $("#scanVideo").srcObject = scanStream;
+                await $("#scanVideo").play().catch(() => {});
+                currentRearIdx = i;
+                state.settings.preferredCameraId = dev.deviceId;
+                saveState();
+                setTorchVisual(true);
+                await refreshRearDeviceList();
+                toast("Flaş açıldı ✓", "success");
+                found = true;
+                break;
+              }
+              testStream.getTracks().forEach((t) => t.stop());
+            } catch (_) {}
+          }
+
+          if (!found) {
+            // Re-open default rear camera so user is never left with black screen
+            await startCameraStream(curId || null);
+            toast("Bu tarayıcıda kamera flaşı açılmadı. Gerekirse 'Lens' ile değiştirip deneyin.", "warn");
+          }
+        } else {
+          // Turning OFF: if applyConstraints failed, restarting stream guarantees LED turns off
+          const curId = scanTrack.getSettings?.()?.deviceId;
+          await startCameraStream(curId || null);
+          setTorchVisual(false);
+        }
+      }
+
+      async function switchRearLens() {
+        await refreshRearDeviceList();
+        if (rearDevices.length < 2) {
+          toast("Başka arka lens bulunamadı.");
+          return;
+        }
+        currentRearIdx = (currentRearIdx + 1) % rearDevices.length;
+        const target = rearDevices[currentRearIdx];
+        state.settings.preferredCameraId = target.deviceId;
+        saveState();
+        await startCameraStream(target.deviceId);
+        toast(`Lens ${currentRearIdx + 1}/${rearDevices.length} aktif.`);
       }
 
       function hideScanPanels() {
@@ -2849,14 +3423,57 @@
           btn.addEventListener("click", () => {
             const targetIdx = Number(btn.dataset.jumpStep);
             scanStepIndex = targetIdx;
-            if (targetIdx >= STEPS.length) openScanFinishPanel();
-            else {
+            if (targetIdx >= STEPS.length) {
+              openScanFinishPanel();
+            } else {
               hideScanPanels();
               renderScanHeader();
               startCameraStream();
             }
           })
         );
+      }
+
+      function analyzeCanvasQuality(canvas) {
+        try {
+          const w = 160;
+          const h = Math.max(40, Math.round((canvas.height / canvas.width) * w));
+          const tmp = document.createElement("canvas");
+          tmp.width = w;
+          tmp.height = h;
+          const ctx = tmp.getContext("2d");
+          ctx.drawImage(canvas, 0, 0, w, h);
+          const data = ctx.getImageData(0, 0, w, h).data;
+          let sum = 0;
+          let blown = 0;
+          const total = w * h;
+          const gray = new Float32Array(total);
+          for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+            const g = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+            gray[p] = g;
+            sum += g;
+            if (g > 242) blown++;
+          }
+          const avg = sum / total;
+          const blownRatio = blown / total;
+          let edgeSum = 0;
+          let edgeCnt = 0;
+          for (let y = 1; y < h - 1; y++) {
+            for (let x = 1; x < w - 1; x++) {
+              const idx = y * w + x;
+              const lap = Math.abs(4 * gray[idx] - gray[idx - 1] - gray[idx + 1] - gray[idx - w] - gray[idx + w]);
+              edgeSum += lap;
+              edgeCnt++;
+            }
+          }
+          const sharpness = edgeSum / Math.max(1, edgeCnt);
+          if (blownRatio > 0.34 || avg > 235) return "Aşırı ışık parlaması algılandı — açıyı hafifçe değiştirip tekrar çekebilirsiniz.";
+          if (avg < 32) return "Görüntü çok karanlık — flaşı açıp tekrar çekebilirsiniz.";
+          if (sharpness < 6.5) return "Görüntü bulanık görünüyor — ekran netleşince tekrar çekebilirsiniz.";
+          return "";
+        } catch (_) {
+          return "";
+        }
       }
 
       function captureCutoutResult() {
@@ -2869,7 +3486,6 @@
         const vh = video.videoHeight;
         const cw = stage.width;
         const ch = stage.height;
-        if (!cw || !ch) return null;
 
         const scale = Math.max(cw / vw, ch / vh);
         const dispW = vw * scale;
@@ -2885,27 +3501,25 @@
         const padX = gw * 0.04;
         const padY = gh * 0.08;
 
-        let sx = (gx - padX + offsetX) / scale;
-        let sy = (gy - padY + offsetY) / scale;
+        let sx = Math.max(0, (gx - padX + offsetX) / scale);
+        let sy = Math.max(0, (gy - padY + offsetY) / scale);
         let sw = (gw + padX * 2) / scale;
         let sh = (gh + padY * 2) / scale;
-
-        sx = Math.max(0, sx);
-        sy = Math.max(0, sy);
         if (sx + sw > vw) sw = vw - sx;
         if (sy + sh > vh) sh = vh - sy;
-        if (sw < 10 || sh < 10) return null;
 
         const maxOutW = 1000;
         const outScale = Math.min(1, maxOutW / sw);
         const canvas = document.createElement("canvas");
-        canvas.width = Math.max(1, Math.round(sw * outScale));
-        canvas.height = Math.max(1, Math.round(sh * outScale));
+        canvas.width = Math.max(200, Math.round(sw * outScale));
+        canvas.height = Math.max(80, Math.round(sh * outScale));
         const ctx = canvas.getContext("2d");
         ctx.drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
 
-        const quality = analyzeCanvasQuality(canvas);
-        return { dataUrl: canvas.toDataURL("image/jpeg", 0.86), quality };
+        return {
+          dataUrl: canvas.toDataURL("image/jpeg", 0.86),
+          qualityWarn: analyzeCanvasQuality(canvas)
+        };
       }
 
       function resizeImageFileToResult(file) {
@@ -2915,14 +3529,16 @@
             const img = new Image();
             img.onload = () => {
               const maxW = 1200;
-              const sc = Math.min(1, maxW / Math.max(1, img.width));
+              const sc = Math.min(1, maxW / img.width);
               const canvas = document.createElement("canvas");
-              canvas.width = Math.max(1, Math.round(img.width * sc));
-              canvas.height = Math.max(1, Math.round(img.height * sc));
+              canvas.width = Math.round(img.width * sc);
+              canvas.height = Math.round(img.height * sc);
               const ctx = canvas.getContext("2d");
               ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-              const quality = analyzeCanvasQuality(canvas);
-              resolve({ dataUrl: canvas.toDataURL("image/jpeg", 0.85), quality });
+              resolve({
+                dataUrl: canvas.toDataURL("image/jpeg", 0.85),
+                qualityWarn: analyzeCanvasQuality(canvas)
+              });
             };
             img.onerror = () => resolve(null);
             img.src = reader.result;
@@ -2932,22 +3548,29 @@
         });
       }
 
-      async function handleStepPhotoCaptured(dataUrl, quality = { warning: "" }) {
+      async function handleStepPhotoCaptured(dataUrl, qualityWarn = "") {
         if (!dataUrl || !state.draftMeter) return;
         const st = STEPS[scanStepIndex];
+        scanTempPhotoDataUrl = dataUrl;
+        scanLastAiResult = null;
+
         const photoId = `${state.draftMeter.meterId}_${st.key}`;
         await savePhoto(photoId, state.draftMeter.dayId, state.draftMeter.meterId, st.key, dataUrl);
         state.draftMeter.photoIds[st.key] = photoId;
         saveState();
 
-        openScanConfirmPanel(dataUrl, false, quality.warning);
+        openScanConfirmPanel(dataUrl, false, qualityWarn);
 
-        if (navigator.onLine && hasAiConfigured()) {
-          renderConfirmPanelContent(dataUrl, { loading: true, localWarn: quality.warning });
+        if (navigator.onLine && hasAiConfig()) {
+          scanBusyAi = true;
+          renderConfirmPanelContent(dataUrl, { loading: true, qualityWarn });
           const aiRes = await readMeterPhotoWithGemini(dataUrl, st);
+          scanBusyAi = false;
+          scanLastAiResult = aiRes;
           if (aiRes && aiRes.readable && !aiRes.obisMismatch) beepFeedback("ok");
           else beepFeedback("warn");
-          renderConfirmPanelContent(dataUrl, { loading: false, ai: aiRes, localWarn: quality.warning });
+
+          renderConfirmPanelContent(dataUrl, { loading: false, ai: aiRes, qualityWarn });
 
           if (
             state.settings.autoApprove &&
@@ -2959,33 +3582,29 @@
           ) {
             const norm = normalizeInputString(aiRes.value, !!st.isDemand);
             let triWarn = false;
-            if (st.key === "T") triWarn = computeSumCheck({ ...state.draftMeter.values, T: norm }).isMismatch;
+            if (st.key === "T") {
+              triWarn = computeSumCheck({ ...state.draftMeter.values, T: norm }).isMismatch;
+            }
             if (norm !== "" && !triWarn) {
               toast(`${st.label}: ${formatTrDisplay(norm, st.isDemand)} otomatik onaylandı ✓`, "success");
               setTimeout(() => {
-                if (
-                  $("#scanConfirmPanel").classList.contains("open") &&
-                  scanStepIndex < STEPS.length &&
-                  STEPS[scanStepIndex].key === st.key
-                ) {
+                if ($("#scanConfirmPanel").classList.contains("open") && scanStepIndex < STEPS.length && STEPS[scanStepIndex].key === st.key) {
                   commitStepValue(norm, false);
                 }
               }, 850);
             }
           }
-        } else if (quality.warning) {
-          beepFeedback("warn");
         }
       }
 
       async function readMeterPhotoWithGemini(dataUrl, step) {
-        if (!hasAiConfigured() || !navigator.onLine) {
-          return { readable: false, value: "", confidence: 0, reason: "Çevrimdışı veya API/Proxy ayarı yok." };
+        if (!hasAiConfig() || !navigator.onLine) {
+          return { readable: false, value: "", confidence: 0, reason: "Çevrimdışı veya API ayarı yok." };
         }
         const base64 = dataUrl.split(",")[1];
         const prompt = `Sen bir elektrik sayacı LCD ekran okuyucususun (Makel, Luna, Köhler, Landis+Gyr vb. herhangi bir marka olabilir).
 Kullanıcı şu anda "${step.label}" değerini (${step.desc}, tipik OBIS kodu: ${step.obis}, birim: ${step.unit}) okutuyor.
-Görüntüdeki büyük ana sayısal değeri oku. Baştaki sıfırları ${step.isDemand ? "koruyarak (örn 000.256)" : "atabilirsin ancak ondalık noktasını tam doğru koy (örn 19319.646)"}. Birim yazma.
+Görüntüdeki büyük ana sayısal değeri SADECE RAKAM VE NOKTA olarak oku (kWh, kW gibi birim yazma). Baştaki sıfırları ${step.isDemand ? "koruyarak (örn 000.256)" : "atabilirsin ancak ondalık noktasını tam doğru koy (örn 19319.646)"}.
 Ayrıca ekranda OBIS kodu (ör. 1.8.1, 1.8.2, 1.8.3, 1.8.0, 5.8.0, 8.8.0, 1.6.0) görünüyorsa "obisSeen" alanına yaz.
 Işık parlaması, bulanıklık, gölge, eksik hane varsa "readable": false yap ve "reason" alanına kısa Türkçe sebep yaz.
 Eğer ekranda ana sayı net okunuyorsa "readable": true yap.
@@ -2993,7 +3612,7 @@ SADECE şu JSON formatında yanıt ver:
 {"value":"19319.646","obisSeen":"1.8.1","readable":true,"confidence":0.95,"reason":""}`;
 
         try {
-          const resp = await callGeminiRequest({
+          const resp = await callGeminiEndpoint({
             contents: [{
               parts: [
                 { text: prompt },
@@ -3019,21 +3638,15 @@ SADECE şu JSON formatında yanıt ver:
           const match = rawText.match(/\{[\s\S]*\}/);
           const parsed = JSON.parse(match ? match[0] : rawText);
 
+          const cleanVal = stripUnits(parsed.value !== undefined && parsed.value !== null ? String(parsed.value) : "");
           const cleanObis = String(parsed.obisSeen || "").replace(/[^0-9.]/g, "");
-          const obisMismatch = Boolean(
-            cleanObis &&
-            cleanObis !== step.obis &&
-            ["1.8.0", "1.8.1", "1.8.2", "1.8.3", "5.8.0", "8.8.0", "1.6.0"].includes(cleanObis)
-          );
-          const cleanVal = parsed.value !== undefined && parsed.value !== null
-            ? String(parsed.value).replace(/[^0-9.,-]/g, "")
-            : "";
+          const obisMismatch = Boolean(cleanObis && cleanObis !== step.obis && ["1.8.0", "1.8.1", "1.8.2", "1.8.3", "5.8.0", "8.8.0", "1.6.0"].includes(cleanObis));
 
           return {
             value: cleanVal,
             obisSeen: cleanObis,
             obisMismatch,
-            readable: Boolean(parsed.readable && cleanVal.trim() !== ""),
+            readable: Boolean(parsed.readable && cleanVal !== ""),
             confidence: Number(parsed.confidence ?? 0.5),
             reason: String(parsed.reason || "")
           };
@@ -3045,11 +3658,11 @@ SADECE şu JSON formatında yanıt ver:
         }
       }
 
-      function openScanConfirmPanel(dataUrl, manualMode = false, localWarn = "") {
+      function openScanConfirmPanel(dataUrl, manualMode = false, qualityWarn = "") {
         $("#scanBottomBar").style.display = "none";
         $("#scanFinishPanel").classList.remove("open");
         $("#scanConfirmPanel").classList.add("open");
-        renderConfirmPanelContent(dataUrl, { loading: false, manualMode, localWarn });
+        renderConfirmPanelContent(dataUrl, { loading: false, manualMode, qualityWarn });
       }
 
       function renderConfirmPanelContent(dataUrl, opts = {}) {
@@ -3060,12 +3673,14 @@ SADECE şu JSON formatında yanıt ver:
         const existingVal = draft.values[st.key] || "";
         const ai = opts.ai || null;
         let prefill = existingVal;
-        if (ai && ai.value !== "") prefill = formatTrDisplay(ai.value, st.isDemand).replace("—", "");
-        else if (existingVal !== "") prefill = formatTrDisplay(existingVal, st.isDemand).replace("—", "");
+        if (ai && ai.value !== "") {
+          prefill = formatTrDisplay(ai.value, st.isDemand).replace("—", "");
+        } else if (existingVal !== "") {
+          prefill = formatTrDisplay(existingVal, st.isDemand).replace("—", "");
+        }
 
+        let hasCriticalWarn = false;
         let statusBanner = "";
-        let shouldAutoFocus = false;
-
         if (opts.loading) {
           statusBanner = `
             <div class="alert alert-info" style="align-items:center;">
@@ -3075,6 +3690,7 @@ SADECE şu JSON formatında yanıt ver:
           `;
         } else if (ai) {
           if (ai.obisMismatch) {
+            hasCriticalWarn = true;
             statusBanner = `
               <div class="alert alert-danger">
                 <div>
@@ -3084,6 +3700,7 @@ SADECE şu JSON formatında yanıt ver:
               </div>
             `;
           } else if (!ai.readable || ai.confidence < 0.72) {
+            hasCriticalWarn = true;
             statusBanner = `
               <div class="alert alert-warn">
                 <div>
@@ -3093,7 +3710,6 @@ SADECE şu JSON formatında yanıt ver:
               </div>
             `;
           } else {
-            shouldAutoFocus = true;
             statusBanner = `
               <div class="alert alert-success">
                 <div>
@@ -3103,22 +3719,21 @@ SADECE şu JSON formatında yanıt ver:
               </div>
             `;
           }
-        } else {
-          shouldAutoFocus = !opts.localWarn;
-          if (opts.localWarn) {
-            statusBanner += `<div class="alert alert-warn"><div><strong>Görüntü Kalitesi Uyarısı</strong><div class="text-xs">${esc(opts.localWarn)}</div></div></div>`;
-          }
-          if (!opts.manualMode && dataUrl) {
-            statusBanner += `
-              <div class="alert alert-info">
-                <div>
-                  <strong>${!navigator.onLine ? "Çevrimdışı Mod" : "Manuel Onay"}</strong>
-                  <div class="text-xs">${!navigator.onLine ? "Fotoğraf kaydedildi. Değeri şimdi girebilir veya 'Sonra AI ile Oku' diyerek geçebilirsiniz." : "Fotoğraf kaydedildi. API/Proxy olmadan değeri aşağıya hızlıca yazıp ilerleyin."}</div>
-                </div>
+        } else if (!opts.manualMode && dataUrl) {
+          statusBanner = `
+            <div class="alert alert-info">
+              <div>
+                <strong>${!navigator.onLine ? "Çevrimdışı Mod" : "Manuel Onay"}</strong>
+                <div class="text-xs">${!navigator.onLine ? "Fotoğraf kaydedildi. Değeri şimdi girebilir veya 'Sonra AI ile Oku' diyerek geçebilirsiniz." : "Fotoğraf kaydedildi. Değeri aşağıya hızlıca yazıp ilerleyin."}</div>
               </div>
-            `;
-          }
+            </div>
+          `;
         }
+
+        const localQualBanner = (!opts.loading && !ai && opts.qualityWarn)
+          ? `<div class="alert alert-warn"><div><strong>Görüntü Kalite Uyarısı:</strong><div class="text-xs">${esc(opts.qualityWarn)}</div></div></div>`
+          : "";
+        if (localQualBanner) hasCriticalWarn = true;
 
         const photoBlock = dataUrl ? `<div class="crop-preview-box"><img src="${dataUrl}" alt="${st.label} fotoğrafı" /></div>` : "";
 
@@ -3136,26 +3751,30 @@ SADECE şu JSON formatında yanıt ver:
           <div style="max-width:460px;margin:0 auto;">
             ${photoBlock}
             ${statusBanner}
+            ${localQualBanner}
             <div class="field">
               <label for="stepValueInput">${st.label} — ${st.desc} (${st.unit})</label>
               <input type="text" id="stepValueInput" inputmode="decimal" class="input input-big" placeholder="Örn: ${st.isDemand ? "000,256" : "19319,646"}" value="${esc(prefill)}" autocomplete="off" />
               ${tCompareHtml}
             </div>
             <div class="btn-row mt-3">
-              <button class="btn btn-primary btn-lg" id="confirmStepBtn" type="button" ${opts.loading ? "disabled" : ""}>Onayla ve İlerle →</button>
+              <button class="btn btn-primary btn-lg" id="confirmStepBtn" ${opts.loading ? "disabled" : ""}>
+                Onayla ve İlerle →
+              </button>
             </div>
             <div class="btn-row mt-2">
-              <button class="btn btn-soft" id="retakeStepBtn" type="button">Tekrar Çek</button>
-              ${(dataUrl && !navigator.onLine) || (dataUrl && !ai && hasAiConfigured())
-                ? `<button class="btn btn-warn" id="queueStepBtn" type="button">Sonra AI ile Oku</button>`
-                : (st.key === "RI" || st.key === "RC" ? `<button class="btn btn-soft" id="zeroStepBtn" type="button">0 Yaz ve Geç</button>` : "")}
+              <button class="btn btn-soft" id="retakeStepBtn">Tekrar Çek</button>
+              ${(dataUrl && !navigator.onLine) || (dataUrl && !ai && hasAiConfig())
+                ? `<button class="btn btn-warn" id="queueStepBtn">Sonra AI ile Oku</button>`
+                : (st.key === "RI" || st.key === "RC" ? `<button class="btn btn-soft" id="zeroStepBtn">0 Yaz ve Geç</button>` : "")}
             </div>
           </div>
         `;
 
         const inp = $("#stepValueInput");
         if (!opts.loading && inp) {
-          if (shouldAutoFocus) setTimeout(() => inp.focus(), 60);
+          // Do NOT force keyboard up if there's a glare/mismatch warning so user sees the alert clearly
+          if (!hasCriticalWarn) setTimeout(() => inp.focus(), 60);
           if (st.key === "T") {
             inp.addEventListener("input", () => {
               const live = $("#liveTCompare");
@@ -3183,7 +3802,7 @@ SADECE şu JSON formatında yanıt ver:
             return;
           }
           if (valRaw === "") {
-            const ok = await askConfirm("Boş Geçilsin mi?", `${st.label} değeri boş bırakılacak. Yine de ilerlemek istiyor musunuz?`, { okText: "Boş Geç", tone: "primary" });
+            const ok = await confirmDialog(`${st.label} boş bırakılacak. Yine de ilerlemek istiyor musunuz?`, { title: "Boş Değer", okText: "İlerle" });
             if (!ok) return;
           }
           commitStepValue(norm, false);
@@ -3193,6 +3812,7 @@ SADECE şu JSON formatında yanıt ver:
           hideScanPanels();
           startCameraStream();
         });
+
         $("#queueStepBtn")?.addEventListener("click", () => commitStepValue("", true));
         $("#zeroStepBtn")?.addEventListener("click", () => commitStepValue("0", false));
       }
@@ -3208,8 +3828,9 @@ SADECE şu JSON formatında yanıt ver:
         saveState();
 
         scanStepIndex++;
-        if (scanStepIndex >= STEPS.length) openScanFinishPanel();
-        else {
+        if (scanStepIndex >= STEPS.length) {
+          openScanFinishPanel();
+        } else {
           hideScanPanels();
           renderScanHeader();
           startCameraStream();
@@ -3251,7 +3872,7 @@ SADECE şu JSON formatında yanıt ver:
               </div>
 
               ${check.isMismatch
-                ? `<div class="alert alert-warn"><div><strong>Toplam Farkı Algılandı!</strong><div class="text-xs">T1+T2+T3 = <b>${formatSumTr(check.sumTri)}</b> iken T = <b>${formatSumTr(check.tVal)}</b> (Fark: ${formatSumTr(check.diff)}). Yukarıdaki sekmelerden düzeltebilirsiniz.</div></div></div>`
+                ? `<div class="alert alert-warn"><div><strong>Toplam Farkı Algılandı!</strong><div class="text-xs">T1+T2+T3 = <b>${formatSumTr(check.sumTri)}</b> iken T = <b>${formatSumTr(check.tVal)}</b> (Fark: ${formatSumTr(check.diff)}). Yukarıdaki sekmelerden düzeltmek isteyebilirsiniz.</div></div></div>`
                 : (check.hasAllTri && check.tVal !== null
                   ? `<div class="alert alert-success"><div><strong>Kontrol Tamam ✓</strong> T1+T2+T3 = <b>${formatSumTr(check.sumTri)}</b></div></div>`
                   : "")}
@@ -3264,8 +3885,8 @@ SADECE şu JSON formatında yanıt ver:
                 </div>
               </div>
 
-              <button class="btn btn-primary btn-lg btn-block" id="saveDraftMeterBtn" type="button">Kaydet ve Listeye Ekle</button>
-              <button class="btn btn-soft btn-block mt-2" id="backToStepBtn" type="button">Bir Adıma Geri Dön</button>
+              <button class="btn btn-primary btn-lg btn-block" id="saveDraftMeterBtn">Kaydet ve Listeye Ekle</button>
+              <button class="btn btn-soft btn-block mt-2" id="backToStepBtn">Bir Adıma Geri Dön</button>
             </div>
           </div>
         `;
@@ -3303,14 +3924,9 @@ SADECE şu JSON formatında yanıt ver:
       }
 
       async function processAllPendingAi(day) {
-        if (!navigator.onLine || !hasAiConfigured()) {
-          toast("İnternet ve API/Proxy ayarı gerekiyor.", "warn");
+        if (!navigator.onLine || !hasAiConfig()) {
+          toast("İnternet ve geçerli API/Proxy ayarı gerekiyor.", "warn");
           return;
-        }
-        const btn = $("#processPendingAiBtn");
-        if (btn) {
-          btn.disabled = true;
-          btn.textContent = "Okunuyor...";
         }
         let done = 0;
         let failed = 0;
@@ -3319,7 +3935,7 @@ SADECE şu JSON formatında yanıt ver:
           for (const st of STEPS) {
             if (m.aiPending && m.aiPending[st.key] && m.photoIds && m.photoIds[st.key]) {
               const dataUrl = await getPhoto(m.photoIds[st.key]);
-              if (!dataUrl) { failed++; continue; }
+              if (!dataUrl) continue;
               const res = await readMeterPhotoWithGemini(dataUrl, st);
               if (res && res.readable && res.value !== "") {
                 m.values[st.key] = normalizeInputString(res.value, !!st.isDemand);
@@ -3337,7 +3953,7 @@ SADECE şu JSON formatında yanıt ver:
       }
 
       /* ===========================================================
-         MODALS: MANUAL ADD, EDIT (with photo inspector), EXPORT
+         MANUAL ADD & EDIT METER MODALS
       =========================================================== */
       function openModal(title, bodyHtml, footHtml) {
         $("#modalTitle").textContent = title;
@@ -3369,14 +3985,20 @@ SADECE şu JSON formatında yanıt ver:
         openModal(
           `Elle Sayaç Ekle (#${slotNo})`,
           `
-            <div class="field"><label for="manName">Trafo / Sayaç Adı</label><input type="text" id="manName" class="input" value="${esc(defName)}" style="font-weight:700;" /></div>
-            <div class="field"><label for="manDate">Tarih</label><input type="date" id="manDate" class="input mono" value="${day.date}" /></div>
+            <div class="field">
+              <label for="manName">Trafo / Sayaç Adı</label>
+              <input type="text" id="manName" class="input" value="${esc(defName)}" style="font-weight:700;" />
+            </div>
+            <div class="field">
+              <label for="manDate">Tarih</label>
+              <input type="date" id="manDate" class="input mono" value="${day.date}" />
+            </div>
             ${rows}
             <div id="manSumCheck" class="text-xs muted mt-2" style="font-weight:700;"></div>
           `,
           `
-            <button class="btn btn-soft" id="manCancelBtn" type="button" style="flex:1">İptal</button>
-            <button class="btn btn-primary" id="manSaveBtn" type="button" style="flex:2">Kaydet</button>
+            <button class="btn btn-soft" id="manCancelBtn" style="flex:1">İptal</button>
+            <button class="btn btn-primary" id="manSaveBtn" style="flex:2">Kaydet</button>
           `
         );
 
@@ -3388,9 +4010,12 @@ SADECE şu JSON formatında yanıt ver:
           if (c.hasAllTri) {
             el.style.color = c.isMismatch ? "var(--warn)" : "var(--success)";
             el.textContent = `T1+T2+T3 = ${formatSumTr(c.sumTri)}` + (c.diff !== null ? (c.isMismatch ? ` • Fark: ${formatSumTr(c.diff)}` : " ✓ T ile eşleşiyor") : "");
-          } else el.textContent = "";
+          } else {
+            el.textContent = "";
+          }
         };
         $$("[data-man-key]").forEach((i) => i.addEventListener("input", updateSum));
+
         $("#manCancelBtn").addEventListener("click", closeModal);
         $("#manSaveBtn").addEventListener("click", () => {
           const name = $("#manName").value.trim() || defName;
@@ -3405,7 +4030,16 @@ SADECE şu JSON formatında yanıt ver:
             }
             values[st.key] = norm;
           }
-          day.meters.push({ id: uid("m"), slotNo, name, date, readAt: Date.now(), values, photoIds: {}, aiPending: {} });
+          day.meters.push({
+            id: uid("m"),
+            slotNo,
+            name,
+            date,
+            readAt: Date.now(),
+            values,
+            photoIds: {},
+            aiPending: {}
+          });
           saveState();
           closeModal();
           toast(`"${name}" eklendi ✓`, "success");
@@ -3439,14 +4073,20 @@ SADECE şu JSON formatında yanıt ver:
           `Düzenle — ${m.name}`,
           `
             <div id="editPhotoBox" style="display:none;"></div>
-            <div class="field"><label for="editName">Trafo / Sayaç Adı (Sıra #${m.slotNo || "?"})</label><input type="text" id="editName" class="input" value="${esc(m.name)}" style="font-weight:700;" /></div>
-            <div class="field"><label for="editDate">Tarih</label><input type="date" id="editDate" class="input mono" value="${m.date || day.date}" /></div>
+            <div class="field">
+              <label for="editName">Trafo / Sayaç Adı (Sıra #${m.slotNo || "?"})</label>
+              <input type="text" id="editName" class="input" value="${esc(m.name)}" style="font-weight:700;" />
+            </div>
+            <div class="field">
+              <label for="editDate">Tarih</label>
+              <input type="date" id="editDate" class="input mono" value="${m.date || day.date}" />
+            </div>
             ${rows}
             <div id="editSumCheck" class="text-sm mt-2" style="font-weight:700;"></div>
           `,
           `
-            <button class="btn btn-soft" id="editCancelBtn" type="button" style="flex:1">İptal</button>
-            <button class="btn btn-primary" id="editSaveBtn" type="button" style="flex:2">Değişiklikleri Kaydet</button>
+            <button class="btn btn-soft" id="editCancelBtn" style="flex:1">İptal</button>
+            <button class="btn btn-primary" id="editSaveBtn" style="flex:2">Değişiklikleri Kaydet</button>
           `
         );
 
@@ -3458,7 +4098,9 @@ SADECE şu JSON formatında yanıt ver:
           if (c.hasAllTri) {
             el.style.color = c.isMismatch ? "var(--warn)" : "var(--success)";
             el.textContent = `Toplam (T1+T2+T3) = ${formatSumTr(c.sumTri)}` + (c.diff !== null ? (c.isMismatch ? ` • T ile fark: ${formatSumTr(c.diff)}` : " ✓ Eşleşiyor") : "");
-          } else el.textContent = "";
+          } else {
+            el.textContent = "";
+          }
         };
         updateSum();
         $$("[data-edit-key]").forEach((i) => i.addEventListener("input", updateSum));
@@ -3466,7 +4108,8 @@ SADECE şu JSON formatında yanıt ver:
         $$("[data-view-photo]").forEach((btn) => {
           btn.addEventListener("click", async () => {
             const stKey = btn.dataset.viewPhoto;
-            const dataUrl = await getPhoto(m.photoIds[stKey]);
+            const photoId = m.photoIds[stKey];
+            const dataUrl = await getPhoto(photoId);
             const box = $("#editPhotoBox");
             if (!dataUrl) {
               box.style.display = "block";
@@ -3483,7 +4126,7 @@ SADECE şu JSON formatında yanıt ver:
                 <img src="${dataUrl}" alt="${stKey}" id="inspImg" />
                 <div style="display:flex;gap:8px;align-items:center;margin-top:8px;justify-content:center;flex-wrap:wrap;">
                   <label class="text-xs" style="color:#ddd;">Parlaklık <input type="range" id="inspBright" min="60" max="180" value="100" style="width:90px;vertical-align:middle;" /></label>
-                  ${navigator.onLine && hasAiConfigured() ? `<button type="button" class="btn btn-xs btn-primary" id="reAiBtn">AI ile Tekrar Oku</button>` : ""}
+                  ${navigator.onLine && hasAiConfig() ? `<button type="button" class="btn btn-xs btn-primary" id="reAiBtn">AI ile Tekrar Oku</button>` : ""}
                 </div>
               </div>
             `;
@@ -3491,19 +4134,17 @@ SADECE şu JSON formatında yanıt ver:
             $("#inspBright").addEventListener("input", (e) => {
               $("#inspImg").style.filter = `brightness(${e.target.value}%) contrast(115%)`;
             });
-            $("#reAiBtn")?.addEventListener("click", async (e) => {
-              const rBtn = e.currentTarget;
-              rBtn.disabled = true;
-              rBtn.textContent = "Okunuyor...";
+            $("#reAiBtn")?.addEventListener("click", async () => {
               const st = STEPS.find((x) => x.key === stKey);
+              toast("AI yeniden okuyor...");
               const res = await readMeterPhotoWithGemini(dataUrl, st);
-              rBtn.disabled = false;
-              rBtn.textContent = "AI ile Tekrar Oku";
               if (res && res.value !== "") {
                 $(`[data-edit-key="${stKey}"]`).value = formatTrDisplay(res.value, st.isDemand).replace("—", "");
                 updateSum();
                 toast(`${stKey}: ${res.value} okundu ✓`, res.readable ? "success" : "warn");
-              } else toast(res?.reason || "Okunamadı", "warn");
+              } else {
+                toast(res?.reason || "Okunamadı", "warn");
+              }
             });
           });
         });
@@ -3532,7 +4173,7 @@ SADECE şu JSON formatında yanıt ver:
       }
 
       /* ===========================================================
-         TRAFO.xlsx A4 (2x3 = 6 METERS/PAGE) PREVIEW & EXPORT
+         EXACT TRAFO.xlsx A4 (2x3 = 6 METERS/PAGE) PREVIEW & EXPORT
       =========================================================== */
       function buildA4PagesHtml(day) {
         const meters = day.meters || [];
@@ -3551,7 +4192,7 @@ SADECE şu JSON formatında yanıt ver:
           return `
             <table class="excel-table">
               <tr>
-                <th class="excel-head-name">${esc(String(m.name || "").toLocaleUpperCase("tr-TR"))}</th>
+                <th class="excel-head-name">${esc(m.name.toLocaleUpperCase("tr-TR"))}</th>
                 <th class="excel-head-date">${esc(formatDateTR(m.date || day.date))}</th>
               </tr>
               ${rows}
@@ -3599,13 +4240,13 @@ SADECE şu JSON formatında yanıt ver:
             <div class="a4-preview-wrap">${pagesHtml}</div>
           `,
           `
-            <button class="btn btn-primary" id="dlExcelBtn" type="button" style="flex:1.4">Excel (.xls) İndir</button>
-            <button class="btn btn-soft" id="printPdfBtn" type="button" style="flex:1.2">Yazdır / PDF</button>
-            <button class="btn btn-soft" id="dlCsvBtn" type="button" style="flex:0.8">CSV</button>
+            <button class="btn btn-primary" id="dlExcelBtn" style="flex:1.4">Excel (.xlsx) İndir</button>
+            <button class="btn btn-soft" id="printPdfBtn" style="flex:1.2">Yazdır / PDF</button>
+            <button class="btn btn-soft" id="dlCsvBtn" style="flex:0.8">CSV</button>
           `
         );
 
-        $("#dlExcelBtn").addEventListener("click", () => downloadExcelXLS(day));
+        $("#dlExcelBtn").addEventListener("click", () => downloadExcelXLSX(day));
         $("#printPdfBtn").addEventListener("click", () => {
           $("#printArea").innerHTML = pagesHtml;
           setTimeout(() => window.print(), 120);
@@ -3613,97 +4254,307 @@ SADECE şu JSON formatında yanıt ver:
         $("#dlCsvBtn").addEventListener("click", () => downloadCsv(day));
       }
 
-      function downloadExcelXLS(day) {
+      /* Pure-JS Zero-Dependency ZIP (STORE) + Real OOXML .xlsx Generator (100% Offline) */
+      const CRC32_TABLE = (() => {
+        const tbl = new Uint32Array(256);
+        for (let i = 0; i < 256; i++) {
+          let c = i;
+          for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+          tbl[i] = c >>> 0;
+        }
+        return tbl;
+      })();
+
+      function crc32Bytes(bytes) {
+        let crc = 0xFFFFFFFF;
+        for (let i = 0; i < bytes.length; i++) {
+          crc = CRC32_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+        }
+        return (crc ^ 0xFFFFFFFF) >>> 0;
+      }
+
+      function buildZipBlob(files, mimeType) {
+        const enc = new TextEncoder();
+        const entries = files.map((f) => {
+          const nameBytes = enc.encode(f.name);
+          const dataBytes = typeof f.content === "string" ? enc.encode(f.content) : f.content;
+          return { nameBytes, dataBytes, crc: crc32Bytes(dataBytes) };
+        });
+
+        let localTotal = 0;
+        let centralTotal = 0;
+        for (const e of entries) {
+          localTotal += 30 + e.nameBytes.length + e.dataBytes.length;
+          centralTotal += 46 + e.nameBytes.length;
+        }
+
+        const out = new Uint8Array(localTotal + centralTotal + 22);
+        const view = new DataView(out.buffer);
+        const now = new Date();
+        const dosTime = ((now.getHours() & 31) << 11) | ((now.getMinutes() & 63) << 5) | ((now.getSeconds() >> 1) & 31);
+        const dosDate = (((Math.max(1980, now.getFullYear()) - 1980) & 127) << 9) | (((now.getMonth() + 1) & 15) << 5) | (now.getDate() & 31);
+
+        let offset = 0;
+        const offsets = [];
+        for (const e of entries) {
+          offsets.push(offset);
+          view.setUint32(offset, 0x04034B50, true);
+          view.setUint16(offset + 4, 20, true);
+          view.setUint16(offset + 6, 0x0800, true);
+          view.setUint16(offset + 8, 0, true);
+          view.setUint16(offset + 10, dosTime, true);
+          view.setUint16(offset + 12, dosDate, true);
+          view.setUint32(offset + 14, e.crc, true);
+          view.setUint32(offset + 18, e.dataBytes.length, true);
+          view.setUint32(offset + 22, e.dataBytes.length, true);
+          view.setUint16(offset + 26, e.nameBytes.length, true);
+          view.setUint16(offset + 28, 0, true);
+          out.set(e.nameBytes, offset + 30);
+          out.set(e.dataBytes, offset + 30 + e.nameBytes.length);
+          offset += 30 + e.nameBytes.length + e.dataBytes.length;
+        }
+
+        const cdStart = offset;
+        for (let i = 0; i < entries.length; i++) {
+          const e = entries[i];
+          view.setUint32(offset, 0x02014B50, true);
+          view.setUint16(offset + 4, 20, true);
+          view.setUint16(offset + 6, 20, true);
+          view.setUint16(offset + 8, 0x0800, true);
+          view.setUint16(offset + 10, 0, true);
+          view.setUint16(offset + 12, dosTime, true);
+          view.setUint16(offset + 14, dosDate, true);
+          view.setUint32(offset + 16, e.crc, true);
+          view.setUint32(offset + 20, e.dataBytes.length, true);
+          view.setUint32(offset + 24, e.dataBytes.length, true);
+          view.setUint16(offset + 28, e.nameBytes.length, true);
+          view.setUint16(offset + 30, 0, true);
+          view.setUint16(offset + 32, 0, true);
+          view.setUint16(offset + 34, 0, true);
+          view.setUint16(offset + 36, 0, true);
+          view.setUint32(offset + 38, 0, true);
+          view.setUint32(offset + 42, offsets[i], true);
+          out.set(e.nameBytes, offset + 46);
+          offset += 46 + e.nameBytes.length;
+        }
+
+        const cdSize = offset - cdStart;
+        view.setUint32(offset, 0x06054B50, true);
+        view.setUint16(offset + 4, 0, true);
+        view.setUint16(offset + 6, 0, true);
+        view.setUint16(offset + 8, entries.length, true);
+        view.setUint16(offset + 10, entries.length, true);
+        view.setUint32(offset + 12, cdSize, true);
+        view.setUint32(offset + 16, cdStart, true);
+        view.setUint16(offset + 20, 0, true);
+
+        return new Blob([out], { type: mimeType });
+      }
+
+      function downloadExcelXLSX(day) {
         const meters = day.meters || [];
         const chunks = [];
         for (let i = 0; i < meters.length; i += 6) chunks.push(meters.slice(i, i + 6));
 
+        const sharedStrings = [];
+        const sharedMap = new Map();
+        const addSharedStr = (txt) => {
+          const s = String(txt ?? "");
+          if (sharedMap.has(s)) return sharedMap.get(s);
+          const idx = sharedStrings.length;
+          sharedStrings.push(s);
+          sharedMap.set(s, idx);
+          return idx;
+        };
+
+        const strCell = (ref, val, styleIdx) => {
+          const idx = addSharedStr(val);
+          return `<c r="${ref}" t="s" s="${styleIdx}"><v>${idx}</v></c>`;
+        };
+        const numCell = (ref, val, styleIdx) => `<c r="${ref}" s="${styleIdx}"><v>${val}</v></c>`;
+        const emptyCell = (ref, styleIdx) => `<c r="${ref}" s="${styleIdx}"/>`;
+        const formulaCell = (ref, formula, cachedVal, styleIdx) =>
+          `<c r="${ref}" s="${styleIdx}"><f>${xmlEsc(formula)}</f><v>${cachedVal}</v></c>`;
+
         const BLOCK_ROWS = 9;
         const PAGE_ROWS = 30;
-        let rowsXml = "";
+        let sheetRowsXml = "";
         const rowBreaks = [];
-
-        const makeCellXml = (val, styleId, type = "String", formula = null) => {
-          if (formula) return `<Cell ss:StyleID="${styleId}" ss:Formula="${xmlEsc(formula)}"><Data ss:Type="Number">${val ?? 0}</Data></Cell>`;
-          if (type === "Number") return `<Cell ss:StyleID="${styleId}"><Data ss:Type="Number">${val}</Data></Cell>`;
-          return `<Cell ss:StyleID="${styleId}"><Data ss:Type="String">${xmlEsc(val)}</Data></Cell>`;
-        };
-
-        const renderBlockRow = (m, inner) => {
-          if (!m) return `<Cell ss:StyleID="Empty"/><Cell ss:StyleID="Empty"/>`;
-          if (inner === 0) {
-            return makeCellXml(String(m.name || "").toLocaleUpperCase("tr-TR"), "HdrName") +
-                   makeCellXml(formatDateTR(m.date || day.date), "HdrDate");
-          }
-          if (inner >= 1 && inner <= 7) {
-            const st = STEPS[inner - 1];
-            const num = parseNum(m.values[st.key]);
-            return makeCellXml(st.label, "YellowLbl") +
-              (Number.isFinite(num)
-                ? makeCellXml(round3(num), st.isDemand ? "YellowDemand" : "YellowNum", "Number")
-                : makeCellXml("", "YellowLbl"));
-          }
-          const check = computeSumCheck(m.values);
-          return makeCellXml("Toplam", "TotLbl") +
-                 makeCellXml(check.sumTri !== null ? check.sumTri : 0, check.isMismatch ? "TotWarn" : "TotVal", "Number", "=SUM(R[-7]C:R[-5]C)");
-        };
+        let rowNum = 0;
 
         chunks.forEach((chunk, pIdx) => {
           if (pIdx > 0) rowBreaks.push(pIdx * PAGE_ROWS);
+
           for (let r = 0; r < 3; r++) {
             const left = chunk[r] || null;
             const right = chunk[r + 3] || null;
+            const blockStartRow = rowNum + 1;
+
             for (let inner = 0; inner < BLOCK_ROWS; inner++) {
-              const rowH = inner === 0 ? 28 : 20;
-              rowsXml += `<Row ss:AutoFitHeight="0" ss:Height="${rowH}"><Cell ss:StyleID="Empty"/>${renderBlockRow(left, inner)}<Cell ss:StyleID="Empty"/>${renderBlockRow(right, inner)}</Row>`;
+              rowNum++;
+              const rowH = inner === 0 ? 28 : 21;
+              let cellsXml = "";
+
+              const renderSide = (card, col1, col2) => {
+                if (!card) return;
+                if (inner === 0) {
+                  cellsXml += strCell(`${col1}${rowNum}`, card.name.toLocaleUpperCase("tr-TR"), 1);
+                  cellsXml += strCell(`${col2}${rowNum}`, formatDateTR(card.date || day.date), 2);
+                } else if (inner >= 1 && inner <= 7) {
+                  const st = STEPS[inner - 1];
+                  const num = parseNum(card.values[st.key]);
+                  cellsXml += strCell(`${col1}${rowNum}`, st.label, 3);
+                  if (Number.isFinite(num)) {
+                    cellsXml += numCell(`${col2}${rowNum}`, round3(num), st.isDemand ? 5 : 4);
+                  } else {
+                    cellsXml += emptyCell(`${col2}${rowNum}`, 3);
+                  }
+                } else {
+                  const check = computeSumCheck(card.values);
+                  const rT1 = blockStartRow + 1;
+                  const rT3 = blockStartRow + 3;
+                  cellsXml += strCell(`${col1}${rowNum}`, "Toplam", 6);
+                  cellsXml += formulaCell(
+                    `${col2}${rowNum}`,
+                    `SUM(${col2}${rT1}:${col2}${rT3})`,
+                    check.sumTri !== null ? check.sumTri : 0,
+                    check.isMismatch ? 8 : 7
+                  );
+                }
+              };
+
+              renderSide(left, "B", "C");
+              renderSide(right, "E", "F");
+              sheetRowsXml += `<row r="${rowNum}" ht="${rowH}" customHeight="1">${cellsXml}</row>`;
             }
-            rowsXml += `<Row ss:AutoFitHeight="0" ss:Height="12"><Cell ss:StyleID="Empty"/></Row>`;
+
+            rowNum++;
+            sheetRowsXml += `<row r="${rowNum}" ht="12" customHeight="1"/>`;
           }
         });
 
-        const totalRows = chunks.length * PAGE_ROWS;
+        const totalRows = Math.max(1, rowNum);
         const rowBreaksXml = rowBreaks.length > 0
-          ? `<RowBreaks>${rowBreaks.map((rb) => `<RowBreak><Row>${rb}</Row></RowBreak>`).join("")}</RowBreaks>`
+          ? `<rowBreaks count="${rowBreaks.length}" manualBreakCount="${rowBreaks.length}">${rowBreaks.map((rb) => `<brk id="${rb}" max="16383" man="1"/>`).join("")}</rowBreaks>`
           : "";
 
-        const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<?mso-application progid="Excel.Sheet"?>
-<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
- xmlns:o="urn:schemas-microsoft-com:office:office"
- xmlns:x="urn:schemas-microsoft-com:office:excel"
- xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
- <Styles>
-  <Style ss:ID="Default" ss:Name="Normal"><Font ss:FontName="Calibri" ss:Size="11"/></Style>
-  <Style ss:ID="Empty"><Font ss:FontName="Calibri" ss:Size="11"/></Style>
-  <Style ss:ID="HdrName"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/></Borders><Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1" ss:Color="#000000"/><Interior ss:Color="#82B366" ss:Pattern="Solid"/></Style>
-  <Style ss:ID="HdrDate"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/></Borders><Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1" ss:Color="#000000"/><Interior ss:Color="#82B366" ss:Pattern="Solid"/></Style>
-  <Style ss:ID="YellowLbl"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/></Borders><Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1" ss:Color="#000000"/><Interior ss:Color="#FFF200" ss:Pattern="Solid"/></Style>
-  <Style ss:ID="YellowNum"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/></Borders><Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1" ss:Color="#000000"/><Interior ss:Color="#FFF200" ss:Pattern="Solid"/><NumberFormat ss:Format="0.000"/></Style>
-  <Style ss:ID="YellowDemand"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/></Borders><Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1" ss:Color="#000000"/><Interior ss:Color="#FFF200" ss:Pattern="Solid"/><NumberFormat ss:Format="000.000"/></Style>
-  <Style ss:ID="TotLbl"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/></Borders><Font ss:FontName="Calibri" ss:Size="10" ss:Bold="1" ss:Color="#333333"/><Interior ss:Color="#F3F4F6" ss:Pattern="Solid"/></Style>
-  <Style ss:ID="TotVal"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/></Borders><Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1" ss:Color="#000000"/><Interior ss:Color="#FFFFFF" ss:Pattern="Solid"/><NumberFormat ss:Format="0.000"/></Style>
-  <Style ss:ID="TotWarn"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/></Borders><Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1" ss:Color="#92400E"/><Interior ss:Color="#FDE68A" ss:Pattern="Solid"/><NumberFormat ss:Format="0.000"/></Style>
- </Styles>
- <Worksheet ss:Name="TRAFO">
-  <Table ss:ExpandedColumnCount="6" ss:ExpandedRowCount="${totalRows}" x:FullColumns="1" x:FullRows="1">
-   <Column ss:Width="12"/><Column ss:Width="105"/><Column ss:Width="105"/><Column ss:Width="28"/><Column ss:Width="105"/><Column ss:Width="105"/>
-   ${rowsXml}
-  </Table>
-  <WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel">
-   <PageSetup>
-    <Layout x:Orientation="Portrait" x:CenterHorizontal="1"/>
-    <PageMargins x:Bottom="0.4" x:Left="0.3" x:Right="0.3" x:Top="0.4"/>
-   </PageSetup>
-   <FitToPage/>
-   <Print><FitWidth>1</FitWidth><FitHeight>0</FitHeight><PaperSizeIndex>9</PaperSizeIndex></Print>
-   <Selected/>
-  </WorksheetOptions>
-  <PageBreaks xmlns="urn:schemas-microsoft-com:office:excel">${rowBreaksXml}</PageBreaks>
- </Worksheet>
-</Workbook>`;
+        const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+  <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+  <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+  <Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/>
+</Types>`;
 
-        triggerDownload(new Blob([xml], { type: "application/vnd.ms-excel;charset=utf-8" }), `TRAFO_${day.date}.xls`);
-        toast("Excel (.xls) dosyası indirildi ✓", "success");
+        const rootRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`;
+
+        const workbookXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <sheets>
+    <sheet name="TRAFO" sheetId="1" r:id="rId1"/>
+  </sheets>
+</workbook>`;
+
+        const workbookRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+  <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/>
+</Relationships>`;
+
+        const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <numFmts count="2">
+    <numFmt numFmtId="164" formatCode="0.000"/>
+    <numFmt numFmtId="165" formatCode="000.000"/>
+  </numFmts>
+  <fonts count="4">
+    <font><sz val="11"/><name val="Calibri"/></font>
+    <font><b/><sz val="11"/><color rgb="FF000000"/><name val="Calibri"/></font>
+    <font><b/><sz val="10"/><color rgb="FF333333"/><name val="Calibri"/></font>
+    <font><b/><sz val="11"/><color rgb="FF92400E"/><name val="Calibri"/></font>
+  </fonts>
+  <fills count="7">
+    <fill><patternFill patternType="none"/></fill>
+    <fill><patternFill patternType="gray125"/></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF82B366"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFFFF200"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFF3F4F6"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFFFFFFF"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFFDE68A"/><bgColor indexed="64"/></patternFill></fill>
+  </fills>
+  <borders count="2">
+    <border><left/><right/><top/><bottom/><diagonal/></border>
+    <border>
+      <left style="thin"><color rgb="FF000000"/></left>
+      <right style="thin"><color rgb="FF000000"/></right>
+      <top style="thin"><color rgb="FF000000"/></top>
+      <bottom style="thin"><color rgb="FF000000"/></bottom>
+      <diagonal/>
+    </border>
+  </borders>
+  <cellStyleXfs count="1">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>
+  </cellStyleXfs>
+  <cellXfs count="9">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+    <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="1" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="164" fontId="1" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="165" fontId="1" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="2" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="164" fontId="1" fillId="5" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="164" fontId="3" fillId="6" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+  </cellXfs>
+  <cellStyles count="1">
+    <cellStyle name="Normal" xfId="0" builtinId="0"/>
+  </cellStyles>
+</styleSheet>`;
+
+        const sharedStringsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="${sharedStrings.length}" uniqueCount="${sharedStrings.length}">
+  ${sharedStrings.map((s) => `<si><t xml:space="preserve">${xmlEsc(s)}</t></si>`).join("")}
+</sst>`;
+
+        const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>
+  <dimension ref="A1:F${totalRows}"/>
+  <sheetViews><sheetView tabSelected="1" workbookViewId="0"/></sheetViews>
+  <sheetFormatPr defaultRowHeight="20"/>
+  <cols>
+    <col min="1" max="1" width="2.5" customWidth="1"/>
+    <col min="2" max="2" width="18" customWidth="1"/>
+    <col min="3" max="3" width="17" customWidth="1"/>
+    <col min="4" max="4" width="5" customWidth="1"/>
+    <col min="5" max="5" width="18" customWidth="1"/>
+    <col min="6" max="6" width="17" customWidth="1"/>
+  </cols>
+  <sheetData>${sheetRowsXml}</sheetData>
+  <printOptions horizontalCentered="1"/>
+  <pageMargins left="0.3" right="0.3" top="0.4" bottom="0.4" header="0.2" footer="0.2"/>
+  <pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/>
+  ${rowBreaksXml}
+</worksheet>`;
+
+        const blob = buildZipBlob([
+          { name: "[Content_Types].xml", content: contentTypesXml },
+          { name: "_rels/.rels", content: rootRelsXml },
+          { name: "xl/workbook.xml", content: workbookXml },
+          { name: "xl/_rels/workbook.xml.rels", content: workbookRelsXml },
+          { name: "xl/styles.xml", content: stylesXml },
+          { name: "xl/sharedStrings.xml", content: sharedStringsXml },
+          { name: "xl/worksheets/sheet1.xml", content: sheetXml }
+        ], "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+
+        triggerDownload(blob, `TRAFO_${day.date}.xlsx`);
+        toast("Excel (.xlsx) dosyası indirildi ✓", "success");
       }
 
       function downloadCsv(day) {
@@ -3712,13 +4563,14 @@ SADECE şu JSON formatında yanıt ver:
           const c = computeSumCheck(m.values);
           return [
             m.slotNo || idx + 1,
-            `"${String(m.name || "").replace(/"/g, '""')}"`,
+            `"${String(m.name).replace(/"/g, '""')}"`,
             formatDateTR(m.date || day.date),
             ...STEPS.map((st) => formatTrDisplay(m.values[st.key], st.isDemand).replace("—", "")),
             c.sumTri !== null ? formatSumTr(c.sumTri) : ""
           ].join(";");
         });
-        triggerDownload(new Blob(["\uFEFF" + [header, ...lines].join("\r\n")], { type: "text/csv;charset=utf-8" }), `TRAFO_${day.date}.csv`);
+        const csv = "\uFEFF" + [header, ...lines].join("\r\n");
+        triggerDownload(new Blob([csv], { type: "text/csv;charset=utf-8" }), `TRAFO_${day.date}.csv`);
         toast("CSV indirildi ✓", "success");
       }
 
@@ -3738,7 +4590,7 @@ SADECE şu JSON formatında yanıt ver:
       function exportJsonBackup() {
         const payload = {
           app: "SayacOkuyucu",
-          version: 1,
+          version: APP_VERSION,
           exportedAt: new Date().toISOString(),
           data: {
             settings: { ...state.settings, apiKey: "" },
@@ -3758,29 +4610,22 @@ SADECE şu JSON formatında yanıt ver:
             const parsed = JSON.parse(reader.result);
             const data = parsed.data || parsed;
             if (!Array.isArray(data.days)) throw new Error("Geçersiz yedek dosyası.");
-            const ok = await askConfirm(
-              "Yedekten Yükle",
-              `${data.days.length} günlük yedek mevcut verilerle birleştirilsin mi?`,
-              { okText: "Yükle", tone: "primary" }
-            );
+            const ok = await confirmDialog(`${data.days.length} günlük yedek mevcut verilerle birleştirilecek. Devam edilsin mi?`, { title: "Yedek Yükle", okText: "Yükle" });
             if (!ok) return;
-
             const existingIds = new Set(state.days.map((d) => d.id));
-            let added = 0;
+            const hasActive = Boolean(getActiveDay());
             data.days.forEach((d) => {
-              if (!d || !d.id || existingIds.has(d.id)) return;
-              // Prevent two simultaneous active days
-              if (d.status === "active" && state.activeDayId) {
-                d.status = "ended";
-                d.endedAt = d.endedAt || Date.now();
-              } else if (d.status === "active" && !state.activeDayId) {
-                state.activeDayId = d.id;
+              if (!existingIds.has(d.id)) {
+                const clone = structuredClone(d);
+                if (clone.status === "active" && hasActive) {
+                  clone.status = "ended";
+                  clone.endedAt = clone.endedAt || Date.now();
+                }
+                state.days.push(clone);
               }
-              state.days.push(d);
-              added++;
             });
             saveState();
-            toast(`Yedek yüklendi: ${added} gün eklendi ✓`, "success");
+            toast("Yedek başarıyla yüklendi ✓", "success");
             renderCurrentScreen();
           } catch (err) {
             toast(`Yedek yüklenemedi: ${err.message}`, "danger");
@@ -3801,10 +4646,10 @@ SADECE şu JSON formatında yanıt ver:
           isSample: true,
           meters: [
             { id: uid("m"), slotNo: 1, name: "TRAFO 1", date: dIso, readAt: Date.now() - 7200000, values: { T1: "4881.909", T2: "2715.821", T3: "1980.207", T: "9577.937", RI: "151.958", RC: "409.731", p: "000.348" }, photoIds: {}, aiPending: {} },
-            { id: uid("m"), slotNo: 2, name: "TRAFO 2", date: dIso, readAt: Date.now() - 6800000, values: { T1: "6015.611", T2: "3466.891", T3: "2048.14", T: "11530.642", RI: "269.918", RC: "536.557", p: "000.432" }, photoIds: {}, aiPending: {} },
+            { id: uid("m"), slotNo: 2, name: "TRAFO 2", date: dIso, readAt: Date.now() - 6800000, values: { T1: "6015.611", T2: "3466.891", T3: "2048.140", T: "11530.642", RI: "269.918", RC: "536.557", p: "000.432" }, photoIds: {}, aiPending: {} },
             { id: uid("m"), slotNo: 3, name: "TRAFO 3", date: dIso, readAt: Date.now() - 6400000, values: { T1: "239.478", T2: "136.215", T3: "158.428", T: "534.121", RI: "99.547", RC: "129.636", p: "000.028" }, photoIds: {}, aiPending: {} },
             { id: uid("m"), slotNo: 4, name: "ORTAK MAHAL TÜNEL", date: dIso, readAt: Date.now() - 5900000, values: { T1: "1564.226", T2: "3664.995", T3: "12827.845", T: "18057.066", RI: "0", RC: "0", p: "018.056" }, photoIds: {}, aiPending: {} },
-            { id: uid("m"), slotNo: 5, name: "REEDER", date: dIso, readAt: Date.now() - 5400000, values: { T1: "2154.206", T2: "1012.812", T3: "531.137", T: "3698.155", RI: "579.061", RC: "183.69", p: "000.172" }, photoIds: {}, aiPending: {} },
+            { id: uid("m"), slotNo: 5, name: "REEDER", date: dIso, readAt: Date.now() - 5400000, values: { T1: "2154.206", T2: "1012.812", T3: "531.137", T: "3698.155", RI: "579.061", RC: "183.690", p: "000.172" }, photoIds: {}, aiPending: {} },
             { id: uid("m"), slotNo: 6, name: "TRAFO 6", date: dIso, readAt: Date.now() - 5000000, values: { T1: "4076.927", T2: "2259.724", T3: "1654.044", T: "7990.695", RI: "111.455", RC: "371.793", p: "000.256" }, photoIds: {}, aiPending: {} }
           ]
         };
@@ -3816,41 +4661,6 @@ SADECE şu JSON formatında yanıt ver:
       }
 
       /* ===========================================================
-         PWA SERVICE WORKER & INSTALL PROMPT
-      =========================================================== */
-      async function triggerInstallPrompt() {
-        if (!deferredInstallPrompt) return;
-        deferredInstallPrompt.prompt();
-        const choice = await deferredInstallPrompt.userChoice.catch(() => null);
-        if (choice && choice.outcome === "accepted") toast("Uygulama ana ekrana eklendi ✓", "success");
-        deferredInstallPrompt = null;
-        renderCurrentScreen();
-      }
-
-      function registerServiceWorker() {
-        if (!("serviceWorker" in navigator)) return;
-        if (location.protocol !== "https:" && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
-          return;
-        }
-        window.addEventListener("load", () => {
-          navigator.serviceWorker
-            .register("./sw.js")
-            .then((reg) => {
-              reg.addEventListener("updatefound", () => {
-                const nw = reg.installing;
-                if (!nw) return;
-                nw.addEventListener("statechange", () => {
-                  if (nw.state === "installed" && navigator.serviceWorker.controller) {
-                    toast("Yeni sürüm indirildi. Bir sonraki açılışta güncellenecek.", "success");
-                  }
-                });
-              });
-            })
-            .catch(() => {});
-        });
-      }
-
-      /* ===========================================================
          EVENT WIRING & BOOT
       =========================================================== */
       function initEvents() {
@@ -3858,37 +4668,19 @@ SADECE şu JSON formatında yanıt ver:
         $("#drawerCloseBtn").addEventListener("click", closeDrawer);
         $("#drawerBackdrop").addEventListener("click", closeDrawer);
         $("#brandHomeBtn").addEventListener("click", () => navigate("home"));
-        $("#brandHomeBtn").addEventListener("keydown", (e) => {
-          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); navigate("home"); }
-        });
         $("#quickThemeBtn").addEventListener("click", toggleTheme);
 
         $$(".nav-item").forEach((btn) => btn.addEventListener("click", () => navigate(btn.dataset.screen)));
 
         $("#modalCloseBtn").addEventListener("click", closeModal);
-        $("#modalBackdrop").addEventListener("click", (e) => {
-          if (e.target.id === "modalBackdrop") closeModal();
-        });
-
-        // Custom Confirm Dialog wiring
-        $("#confirmCancelBtn").addEventListener("click", () => resolveConfirm(false));
-        $("#confirmOkBtn").addEventListener("click", () => resolveConfirm(true));
-        $("#confirmBackdrop").addEventListener("click", (e) => {
-          if (e.target.id === "confirmBackdrop") resolveConfirm(false);
-        });
-
-        document.addEventListener("keydown", (e) => {
-          if (e.key !== "Escape") return;
-          if ($("#confirmBackdrop").classList.contains("open")) resolveConfirm(false);
-          else if ($("#modalBackdrop").classList.contains("open")) closeModal();
-          else if ($("#drawer").classList.contains("open")) closeDrawer();
-        });
+        $("#modalBackdrop").addEventListener("click", (e) => { if (e.target.id === "modalBackdrop") closeModal(); });
 
         // Scanner Controls
         $("#scanCloseBtn").addEventListener("click", () => {
           closeScanner();
           toast("Yarım kayıt cihazda saklandı. İstediğiniz an devam edebilirsiniz.");
         });
+        $("#switchLensBtn").addEventListener("click", switchRearLens);
         $("#torchBtn").addEventListener("click", toggleTorch);
         $("#shutterBtn").addEventListener("click", () => {
           const res = captureCutoutResult();
@@ -3896,28 +4688,40 @@ SADECE şu JSON formatında yanıt ver:
             $("#scanCameraInput").click();
             return;
           }
-          handleStepPhotoCaptured(res.dataUrl, res.quality);
+          handleStepPhotoCaptured(res.dataUrl, res.qualityWarn);
         });
         $("#filePickBtn").addEventListener("click", () => $("#scanGalleryInput").click());
-        $("#fallbackCamBtn").addEventListener("click", () => $("#scanCameraInput").click());
-        $("#fallbackManualBtn").addEventListener("click", () => openScanConfirmPanel(null, true));
-        $("#stepManualSkipBtn").addEventListener("click", () => openScanConfirmPanel(null, true));
+        $("#fallbackPickPhotoBtn").addEventListener("click", () => $("#scanCameraInput").click());
+        $("#fallbackManualBtn").addEventListener("click", () => {
+          scanTempPhotoDataUrl = null;
+          openScanConfirmPanel(null, true);
+        });
+        $("#stepManualSkipBtn").addEventListener("click", () => {
+          scanTempPhotoDataUrl = null;
+          openScanConfirmPanel(null, true);
+        });
 
-        const handlePickedFile = async (e) => {
+        const handleFilePicked = async (e) => {
           const file = e.target.files?.[0];
           e.target.value = "";
           if (!file) return;
           const res = await resizeImageFileToResult(file);
-          if (res && res.dataUrl) handleStepPhotoCaptured(res.dataUrl, res.quality);
+          if (res?.dataUrl) handleStepPhotoCaptured(res.dataUrl, res.qualityWarn);
           else toast("Fotoğraf okunamadı.", "danger");
         };
-        $("#scanCameraInput").addEventListener("change", handlePickedFile);
-        $("#scanGalleryInput").addEventListener("change", handlePickedFile);
+        $("#scanCameraInput").addEventListener("change", handleFilePicked);
+        $("#scanGalleryInput").addEventListener("change", handleFilePicked);
 
         $("#restoreJsonInput").addEventListener("change", (e) => {
           const file = e.target.files?.[0];
           e.target.value = "";
           handleJsonRestore(file);
+        });
+
+        window.addEventListener("beforeinstallprompt", (e) => {
+          e.preventDefault();
+          deferredInstallPrompt = e;
+          if (currentScreen === "settings") renderSettings();
         });
 
         window.addEventListener("online", () => {
@@ -3931,27 +4735,9 @@ SADECE şu JSON formatında yanıt ver:
           if (currentScreen === "reading") renderReading();
         });
 
-        window.addEventListener("afterprint", () => {
-          const pa = $("#printArea");
-          if (pa) pa.innerHTML = "";
-        });
-
-        window.addEventListener("beforeinstallprompt", (e) => {
-          e.preventDefault();
-          deferredInstallPrompt = e;
-          renderCurrentScreen();
-        });
-
-        window.addEventListener("appinstalled", () => {
-          deferredInstallPrompt = null;
-          renderCurrentScreen();
-        });
-
         document.addEventListener("visibilitychange", () => {
           if (document.visibilityState === "visible") {
-            runRetentionCleanup(false).then((changed) => {
-              if (changed) renderCurrentScreen();
-            });
+            runRetentionCleanup(false).then(() => renderCurrentScreen());
           }
         });
       }
@@ -3968,10 +4754,7 @@ SADECE şu JSON formatında yanıt ver:
         } catch (_) {}
 
         await runRetentionCleanup(false);
-        setInterval(async () => {
-          const changed = await runRetentionCleanup(false);
-          if (changed) renderCurrentScreen();
-        }, 10 * 60 * 1000);
+        setInterval(() => runRetentionCleanup(false), 10 * 60 * 1000);
 
         updateNetworkPill();
         updateNavBadges();
